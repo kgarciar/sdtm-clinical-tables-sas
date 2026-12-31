@@ -1,14 +1,14 @@
 # Analysis notes
 
-These notes discuss the results and explain the main decisions behind them. In a full clinical study, the definitions would be set in advance in the statistical analysis plan (SAP), and the programming decisions would be recorded in the Analysis Data Reviewer's Guide (ADRG). This assignment came with neither a protocol nor a SAP, so the decisions are recorded here.
+These notes discuss the results and explain the main decisions behind them. In a full clinical study, the definitions would be set in advance in the statistical analysis plan (SAP), and the programming decisions would be recorded in the Analysis Data Reviewer's Guide (ADRG). This assignment came with neither a protocol nor an SAP, so the decisions are recorded here.
 
 ## Results
 
-**Disposition.** Of 33 enrolled subjects, 15 were screening failures and 18 were randomized. By the data cut, 11 had completed the study, 5 were ongoing and 2 had discontinued.
+**Disposition:** Of 33 enrolled subjects, 15 were screening failures and 18 were randomized. By the data cut, 11 had completed the study, 5 were ongoing, and 2 had discontinued.
 
-**Demographics.** The two treatment arms were similar in mean age (mean 44.8 and 43.7 years) and in the proportion of men (83.3% and 75.0%). With n=6 and n=12 subjects, the tests have little power, so a high p-value does not show that the arms were equivalent.
+**Demographics:** The two treatment arms were similar in mean age (44.8 and 43.7 years) and proportion of men (83.3% and 75.0%). With n=6 and n=12 subjects, the tests have little power, so a high p-value does not show that the arms were equivalent.
 
-**Adverse events.** n=14 of the n=18 randomized subjects (77.8%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 10 of 12 on DummyH. The most common was nasopharyngitis (n=6 subjects). One event was serious, and one led to withdrawal of the study drug. None led to death.
+**Adverse events.** 14 of the 18 randomized subjects (77.8%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 10 of 12 on DummyH. The most common was nasopharyngitis (6 subjects). One event was serious, and one led to withdrawal of the study drug. None led to death.
 
 The arms are too small to conclude that the event rates differ. One subject is 16.7% of DummyG but only 8.3% of DummyH.
 
@@ -16,7 +16,7 @@ The arms are too small to conclude that the event rates differ. One subject is 1
 
 ### Definition
 
-The ICH E9 guideline defines a treatment-emergent event as one that "emerges during treatment having been absent pre-treatment", or that gets worse compared with the subject's state before treatment [1].
+The ICH E9 guideline defines a treatment-emergent event as one that "emerges during treatment having been absent pre-treatment," or that worsens compared with the subject's state before treatment [1].
 
 ### How it was applied
 
@@ -33,13 +33,13 @@ This rule is a simplified version of the ICH E9 definition. It uses start dates 
 
 ### Reasons for the decisions
 
-**No cut-off after the last dose.** Many studies stop counting events as treatment-emergent a set time after the last dose. That period depends on the drug and is defined in the protocol or SAP. Neither was available, so no cut-off was assumed, and events during follow-up are counted.
+**No cut-off after the last dose.** Many studies stop counting events as treatment-emergent at a set time after the last dose. That period depends on the drug and is defined in the protocol or SAP. Neither was available, so no cut-off was assumed, and events during follow-up are counted.
 
 **Partial dates left as unconfirmed.** Five events have a start date with only a year, or a year and month. Their status was not guessed. They are included in the "Total" row of Table 3 but not in the TEAE rows or Table 4.
 
 ### Comparison with the flag in the source data
 
-The source data has its own treatment-emergent flag (`AETRTEM` in SUPPAE). The tables do not use it. Comparing the two afterwards gives:
+The source data has its own treatment-emergent flag (`AETRTEM` in SUPPAE). The tables do not use it. Comparing the two afterward gives:
 
 | Derived here | Flag = Y | Flag = N | Total |
 |---|---|---|---|
