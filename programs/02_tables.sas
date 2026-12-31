@@ -500,6 +500,8 @@ AESDTH is expected to show 0 across all the columns. This was verified using PRO
 %add3_row(label=Non-Serious AE, 						 where=%str(TX_AE=1 and AESER = "N"));
 %add3_row(label=AEs leading to death, 					 where=%str(TX_AE=1 and AESDTH = "Y"));
 %add3_row(label=AEs leading to withdrawal of study drug, where=%str(TX_AE=1 and AEACN = "DRUG WITHDRAWN"));
+/*Not treatment emergent: shown so that serious AEs starting in follow-up are still reported*/
+%add3_row(label=Serious AE after treatment period, 		 where=%str(TX_AE=3 and AESER = "Y"));
 
 
 /*-----------Title/footnotes/rtf output*/
@@ -509,7 +511,7 @@ footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}N: number of pat
 footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}E: number of events.";
 footnote3 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE: adverse event.";
 footnote4 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Treatment emergent AE: started on or after the first dose and during the treatment period.";
-footnote5 j=l height=8pt "^S={fontstyle=roman fontweight=medium}All rows except Total count treatment emergent AEs only.";
+footnote5 j=l height=8pt "^S={fontstyle=roman fontweight=medium}All rows except Total and Serious AE after treatment period count treatment emergent AEs only.";
 
 ods rtf file="&output./table3_adverse_event.rtf" style=journal bodytitle;
 proc report data=t3_rows nowd split="~"
