@@ -6,9 +6,9 @@ These notes discuss the results and explain the main decisions behind them. In a
 
 **Disposition.** Of 33 enrolled subjects, 15 were screening failures and 18 were randomized. By the data cut, 11 had completed the study, 5 were ongoing and 2 had discontinued.
 
-**Demographics.** The two arms were similar in age (mean 44.8 and 43.7 years) and in the proportion of men (83.3% and 75.0%). With 6 and 12 subjects, the tests have little power, so a high p-value does not show that the arms are equivalent.
+**Demographics.** The two treatment arms were similar in mean age (mean 44.8 and 43.7 years) and in the proportion of men (83.3% and 75.0%). With n=6 and n=12 subjects, the tests have little power, so a high p-value does not show that the arms were equivalent.
 
-**Adverse events.** 14 of the 18 randomized subjects (77.8%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 10 of 12 on DummyH. The most common was nasopharyngitis, in 6 subjects. One event was serious and one led to withdrawal of study drug. None led to death.
+**Adverse events.** n=14 of the n=18 randomized subjects (77.8%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 10 of 12 on DummyH. The most common was nasopharyngitis (n=6 subjects). One event was serious, and one led to withdrawal of the study drug. None led to death.
 
 The arms are too small to conclude that the event rates differ. One subject is 16.7% of DummyG but only 8.3% of DummyH.
 
