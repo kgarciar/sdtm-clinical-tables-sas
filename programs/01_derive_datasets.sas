@@ -56,8 +56,10 @@ as they had blank ARM values in the demo_db and no eligibility
 category data in the ds_db.
 Additionally, there were five (5) records with partial data for
 AESTDTC and AESTDY is consequently missing for the same five records. 
-Since it cannot be confirmed, TX_AE (derived variable) 
-is set to "Unconfirmed" rather than guessing the status
+TX_AE (derived variable) is classified only if the whole start month falls
+within the subject's treatment period (from SE) or after it. This applies
+to one record each. The other three are set to "Unconfirmed" rather than
+guessing the status
 ---------------------------------------------------------*/
 
 
@@ -255,15 +257,22 @@ This will be used for Table 3.
 
 RFXSTDTC and AESTDTC are character datetime variables. In the proc sql,
 they are converted to numeric SAS dates (is8601da. / is8601dt. informats).
+AESTDY is also stored as text, so it is converted to a number (AESTDY_NUM).
+TXPER_END is the end of the treatment period from SE, which has one
+TREATMENT record per randomized subject.
 ----------------------------------------------------------*/
 proc sql;
 	create table ae_random_sub as 
 	select a.*, input(a.AESTDTC, is8601da.) as AESTDTC_NUM format=date9.,
+			input(a.AESTDY, best12.) as AESTDY_NUM,
 			b.trtcd, datepart(input(b.RFXSTDTC, is8601dt.)) as RFXSTDTC_NUM format=date9.,
-			b.PATIENT_ENROLLED_STATUS, b.RANDOMIZED_STATUS, b.DISCONT_REASON
+			b.PATIENT_ENROLLED_STATUS, b.RANDOMIZED_STATUS, b.DISCONT_REASON,
+			input(substr(c.SEENDTC, 1, 10), yymmdd10.) as TXPER_END format=date9.
 	from ae_db as a
 	left join db.random_sub as b
-	on a.USUBJID = b.USUBJID;
+	on a.USUBJID = b.USUBJID
+	left join se_db (where=(EPOCH = "TREATMENT")) as c
+	on a.USUBJID = c.USUBJID;
 quit;
 
 /*QC*/
@@ -293,20 +302,41 @@ data db.ae_random_sub_dv;
 	
 /*Treatment emergent AE:
 0 = Event occurred before treatment - this is not considered as treatment emergent
-1 = Event started on or after the first dose, during the treatment period (EPOCH)
-2 = Unable to determine status (start day is missing)
+1 = Event started on or after the first dose, during the treatment period (EPOCH).
+	If only the year and month are known, the whole month must fall within the
+	treatment period (first dose to TXPER_END)
+2 = Unable to determine status (start date is partial and the month rules do not apply)
 3 = Event started after the treatment period ended (EPOCH is follow-up) - this is
-	not considered as treatment emergent
+	not considered as treatment emergent. If only the year and month are known,
+	the whole month must fall after the treatment period
 The flag is used to identify adverse event status*/
-	if AESTDY = . then TX_AE = 2;
-	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY >= 1 and EPOCH = "TREATMENT" then TX_AE = 1;
-	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY >= 1 and EPOCH = "FOLLOW-UP" then TX_AE = 3;
-	else if AESTDTC_NUM < RFXSTDTC_NUM and AESTDY < 0 then TX_AE = 0;
+	/*First and last possible start dates when only year and month are known (YYYY-MM)*/
+	if length(AESTDTC) = 7 then do;
+		AEST_FIRST = input(cats(AESTDTC, "-01"), yymmdd10.);
+		AEST_LAST = intnx("month", AEST_FIRST, 0, "end");
+	end;
+	format AEST_FIRST AEST_LAST date9.;
+
+	if missing(AESTDY_NUM) then do;
+		if n(AEST_FIRST, RFXSTDTC_NUM, TXPER_END) = 3
+			and AEST_FIRST >= RFXSTDTC_NUM and AEST_LAST < TXPER_END then TX_AE = 1;
+		else if n(AEST_FIRST, TXPER_END) = 2 and AEST_FIRST >= TXPER_END then TX_AE = 3;
+		else TX_AE = 2;
+	end;
+	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY_NUM >= 1 and EPOCH = "TREATMENT" then TX_AE = 1;
+	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY_NUM >= 1 and EPOCH = "FOLLOW-UP" then TX_AE = 3;
+	else if AESTDTC_NUM < RFXSTDTC_NUM and AESTDY_NUM < 0 then TX_AE = 0;
+	/*No rule applies: leave missing and write a warning to the log*/
+	else do;
+		TX_AE = .;
+		put "WARN" "ING: TX_AE not classified: " USUBJID= AESEQ= EPOCH= AESTDTC= AESTDY=;
+	end;
 
 	format TX_AE treatment_ae. ;
 run;
-/*QC: every event should have a TX_AE value, and TX_AE = 1 should only
-appear with EPOCH = TREATMENT*/
+/*QC: every event should have a TX_AE value. TX_AE = 1 should only appear with
+EPOCH = TREATMENT, and TX_AE = 3 with EPOCH = FOLLOW-UP, except for one event
+each with a partial start date and a blank EPOCH*/
 proc freq data=db.ae_random_sub_dv; table TX_AE*EPOCH/list missing; run;
 
 /*QC
@@ -327,4 +357,4 @@ proc sort data=db.ae_random_sub_dv(where=(TX_AE = 1))
 		out=db.ae_random_excl;
 	by AESOC;
 run;
-/*n=29*/
+/*n=30*/

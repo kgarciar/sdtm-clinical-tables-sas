@@ -119,6 +119,7 @@ rows appear in the final report.
 %add_row(label=Randomized Subjects, 		where=%str(PATIENT_ENROLLED_STATUS=2), basis=rand);
 %add_row(label=Completed Study, 			where=%str(RANDOMIZED_STATUS=1), basis=rand);
 %add_row(label=%str(	Ongoing), 			where=%str(RANDOMIZED_STATUS=3), basis=rand);
+%add_row(label=Discontinued Study, 		where=%str(RANDOMIZED_STATUS=2), basis=rand);
 %add_row(label=Reason for Discontinuation, 	where=%str(0), basis=rand, headerfl=1);
 
 %add_row(label=%str(	Adverse Event), 		where=%str(DISCONT_REASON=1), basis=rand);
@@ -326,7 +327,7 @@ ods output close;
 proc print data=sex_fisher; run;*/
 
 proc sql noprint;
-	select nvalue1 into :sex_pval trimmed
+	select put(nvalue1, pvalue6.4) into :sex_pval trimmed
 	from sex_fisher
 	where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
 quit;
@@ -351,7 +352,7 @@ ods output close;
 proc print data=race_fisher; run;*/
 
 proc sql noprint;
-	select nvalue1 into :race_pval trimmed
+	select put(nvalue1, pvalue6.4) into :race_pval trimmed
 	from race_fisher
 	where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
 quit;
@@ -389,7 +390,7 @@ quit;
 	/*uncomment to verify again Fisher's exact output
 	proc print data=ethnic_fisher; run;*/
 	proc sql noprint;
-		select nvalue1
+		select put(nvalue1, pvalue6.4)
 			into :ethnic_pval trimmed
 		from ethnic_fisher
 		where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
@@ -502,6 +503,8 @@ AESDTH is expected to show 0 across all the columns. This was verified using PRO
 %add3_row(label=AEs leading to withdrawal of study drug, where=%str(TX_AE=1 and AEACN = "DRUG WITHDRAWN"));
 /*Not treatment emergent: shown so that serious AEs starting in follow-up are still reported*/
 %add3_row(label=Serious AE after treatment period, 		 where=%str(TX_AE=3 and AESER = "Y"));
+/*Partial start dates: shown so that events left out of the treatment emergent count are visible*/
+%add3_row(label=AE with unconfirmed timing, 			 where=%str(TX_AE=2));
 
 
 /*-----------Title/footnotes/rtf output*/
@@ -511,7 +514,8 @@ footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}N: number of pat
 footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}E: number of events.";
 footnote3 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE: adverse event.";
 footnote4 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Treatment emergent AE: started on or after the first dose and during the treatment period.";
-footnote5 j=l height=8pt "^S={fontstyle=roman fontweight=medium}All rows except Total and Serious AE after treatment period count treatment emergent AEs only.";
+footnote5 j=l height=8pt "^S={fontstyle=roman fontweight=medium}All rows except Total, Serious AE after treatment period and AE with unconfirmed timing count treatment emergent AEs only.";
+footnote6 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE with unconfirmed timing: start date is partial and does not show whether the event was treatment emergent.";
 
 ods rtf file="&output./table3_adverse_event.rtf" style=journal bodytitle;
 proc report data=t3_rows nowd split="~"
@@ -574,12 +578,12 @@ generate all aggregation levels needed for the final table.
 		from db.ae_random_excl
 		%if &level=2 %then %do;
 			/*Lowest reporting level*/
-			group by AESOC, AEDECOD;
+			group by AESOC, AEDECOD
 		%end;
-		%else %if &level >= 1 %then %do;
-			group by AESOC;
+		%else %if &level = 1 %then %do;
+			group by AESOC
 		%end;
-		
+		; /*ends the CREATE TABLE statement at every level*/
 	quit;
 
 	data &outds;
@@ -618,7 +622,7 @@ data t4_rows;
 	length label $200 dummyg dummyh total $30;
 
 	if level = 0 then do;
-		label = "Number of subjects with at least one AE";
+		label = "Number of subjects with at least one treatment emergent AE";
 		headerfl = 1;
 	end;
 	else if level = 1 then do;
@@ -635,7 +639,7 @@ data t4_rows;
 	total = catx(" ", nt, cats("(",strip(put(divide(nt,&n_randtot)*100,6.1)),")"), et);
 	keep label dummyg dummyh total headerfl;
 run;
-/*QC: Should = 29 - matches T3 treatment emergent AE event count*/
+/*QC: Should = 30 - matches T3 treatment emergent AE event count*/
 /*proc print data=t4_rows; run;
 proc sql;
 	select sum(et) as total_E from t4_all where level=1;

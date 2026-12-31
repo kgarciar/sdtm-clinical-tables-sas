@@ -8,7 +8,7 @@ These notes discuss the results and explain the main decisions behind them. In a
 
 **Demographics:** The two treatment arms were similar in mean age (44.8 and 43.7 years) and proportion of men (83.3% and 75.0%). With n=6 and n=12 subjects, the tests have little power, so a high p-value does not show that the arms were equivalent.
 
-**Adverse events:** 12 of the 18 randomized subjects (66.7%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 8 of 12 on DummyH. The most common were headache, nasopharyngitis and ulcerative colitis (3 subjects each). One event led to withdrawal of the study drug. None were serious and none led to death. One serious event started during follow-up, after the treatment period, and is reported in its own row of Table 3.
+**Adverse events:** 13 of the 18 randomized subjects (72.2%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 9 of 12 on DummyH. The most common were headache, nasopharyngitis and ulcerative colitis (3 subjects each). One event led to withdrawal of the study drug. None were serious and none led to death. One serious event started during follow-up, after the treatment period, and is reported in its own row of Table 3.
 
 The arms are too small to conclude that the event rates differ. One subject is 16.7% of DummyG but only 8.3% of DummyH.
 
@@ -24,10 +24,10 @@ The ICH E9 guideline defines a treatment-emergent event as one that "emerges dur
 
 | `TX_AE` (derived) | Rule | Events | Counted as TEAE? |
 |---|---|---|---|
-| 1 = Treatment-emergent | Started on or after the date of first dose, during the treatment period | 29 | Yes |
+| 1 = Treatment-emergent | Started on or after the date of first dose, during the treatment period | 30 | Yes |
 | 0 = Before treatment | Started before the date of first dose | 5 | No |
-| 2 = Unconfirmed | Start day missing because the start date is partial | 5 | No |
-| 3 = After treatment period | Started during follow-up | 16 | No |
+| 2 = Unconfirmed | Start date is partial and does not show when the event started relative to treatment | 3 | No |
+| 3 = After treatment period | Started during follow-up | 17 | No |
 | **All adverse events** | | **55** | |
 
 This rule is a simplified version of the ICH E9 definition. It does not identify events that began before treatment and then worsened.
@@ -38,7 +38,11 @@ This rule is a simplified version of the ICH E9 definition. It does not identify
 
 The treatment period continues after the last dose. For most subjects with a recorded end date, it ended 25 to 32 days later, so events in the first weeks after the last dose are still counted.
 
-**Partial dates left as unconfirmed.** Five events have a start date with only a year, or a year and month. Their status was not guessed. They are included in the "Total" row of Table 3 but not in the TEAE rows or Table 4.
+**Partial dates classified only when the month is enough.** Five events have a start date with only a year, or a year and month. An event is counted as treatment-emergent if its whole start month falls within the subject's treatment period, taken from the Subject Elements (SE) domain. This applies to one event, a rash that started in January 2019: the treatment period ran from 29 November 2018 to 23 February 2019, so the exact day does not matter. The subject had no other TEAE, so counting it also adds one subject to DummyH.
+
+The same rule works in the other direction. One event, a knee cartilage removal, started in March 2019, after that subject's treatment period ended on 1 December 2018. It is classified as after the treatment period.
+
+The other three were left as unconfirmed rather than guessed. They are included in the "Total" row of Table 3 and shown in their own row, but not in the TEAE rows or Table 4.
 
 **The serious event stays visible.** The only serious event started 193 days after the last dose, so it is not treatment-emergent. Table 3 reports it in a separate row, so that it is not missed.
 
@@ -55,15 +59,15 @@ The table compares my variable with the flag:
 
 | `TX_AE` | Flag = Y | Flag = N | Total |
 |---|---|---|---|
-| Treatment-emergent | 29 | 0 | 29 |
+| Treatment-emergent | 29 | 1 | 30 |
 | Before treatment | 0 | 5 | 5 |
-| Unconfirmed | 3 | 2 | 5 |
-| After treatment period | 0 | 16 | 16 |
+| Unconfirmed | 3 | 0 | 3 |
+| After treatment period | 0 | 17 | 17 |
 | **Total** | **32** | **23** | **55** |
 
-The two agree on every event with a complete start date and differ only on partial dates, where the flag counts three of the five as treatment-emergent. This is a consistency check, not independent validation: I added `EPOCH` to the rule after seeing the comparison, and the flag matches `EPOCH` for all 55 events (Y in the treatment period, N otherwise). The data cannot show how the flag was derived, since a cut-off of 28 to 38 days after the last dose would fit the fully dated events equally well.
+The two agree on every event with a complete start date and differ only on partial dates: the flag counts three events that I left as unconfirmed, and does not count the rash. This is a consistency check, not independent validation: I added `EPOCH` to the rule after seeing the comparison, and the flag matches `EPOCH` for all 55 events (Y in the treatment period, N otherwise). The data cannot show how the flag was derived, since a cut-off of 28 to 38 days after the last dose would fit the fully dated events equally well.
 
-**A possible error in the flag.** One event, a rash, has the partial start date January 2019. The subject was dosed from 29 November 2018 to 24 January 2019, so the event started within the treatment period whatever the exact day. The flag is N, possibly because `EPOCH` is blank. Under the flag's own apparent rule, it would be expected to be Y, giving 33 events instead of 32.
+**A possible error in the flag.** The rash started within the treatment period whatever the exact day, but the flag is N, possibly because `EPOCH` is blank. Under the flag's own apparent rule, it would be expected to be Y, giving 33 events instead of 32.
 
 ### Effect on the results
 
@@ -71,10 +75,10 @@ Subjects with at least one TEAE, and total number of TEAEs, under each definitio
 
 | Definition | DummyG (N=6)<br>subjects (%) events | DummyH (N=12)<br>subjects (%) events | Total (N=18)<br>subjects (%) events |
 |---|---|---|---|
-| **Used in the tables** | 4 (66.7) 8 | 8 (66.7) 21 | 12 (66.7) 29 |
+| **Used in the tables** | 4 (66.7) 8 | 9 (75.0) 22 | 13 (72.2) 30 |
 | Source data flag | 4 (66.7) 9 | 8 (66.7) 23 | 12 (66.7) 32 |
 
-The proportion of subjects with a TEAE is the same in both arms under either definition. The event that led to withdrawal of study drug is counted under both.
+The definitions differ by one subject on DummyH, the one with the rash. The event that led to withdrawal of study drug is counted under both.
 
 ## Other decisions
 
@@ -88,7 +92,7 @@ The proportion of subjects with a TEAE is the same in both arms under either def
 
 ## Limitations and next steps
 
-- Of the five unconfirmed events, one (the rash above) started within the treatment period and one started after it. The other three are recorded in the treatment period but started in the same month or year as the first dose, so the dates alone cannot confirm the order.
+- The three unconfirmed events are recorded in the treatment period but started in the same month or year as the first dose, so the dates alone cannot confirm the order.
 - Many SAPs count an event with a partial date as treatment-emergent unless the available date shows that it started before treatment. A full study would set this rule in advance.
 - In a full study, I would confirm the end of the treatment-emergent period with the study team before producing any tables.
 
