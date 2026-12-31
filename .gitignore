@@ -1,0 +1,4 @@
+# SAS and system files
+*.log
+*.lst
+.DS_Store

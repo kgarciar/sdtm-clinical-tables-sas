@@ -1,0 +1,78 @@
+# Analysis notes
+
+These notes discuss the results and explain the main decisions behind them. In a full clinical study, the definitions would be set in advance in the statistical analysis plan (SAP), and the programming decisions would be recorded in the Analysis Data Reviewer's Guide (ADRG). This assignment came with neither a protocol nor a SAP, so the decisions are recorded here.
+
+## Results
+
+**Disposition.** Of 33 enrolled subjects, 15 were screening failures and 18 were randomized. By the data cut, 11 had completed the study, 5 were ongoing and 2 had discontinued.
+
+**Demographics.** The two arms were similar in age (mean 44.8 and 43.7 years) and in the proportion of men (83.3% and 75.0%). With 6 and 12 subjects, the tests have little power, so a high p-value does not show that the arms are equivalent.
+
+**Adverse events.** 14 of the 18 randomized subjects (77.8%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 10 of 12 on DummyH. The most common was nasopharyngitis, in 6 subjects. One event was serious and one led to withdrawal of study drug. None led to death.
+
+The arms are too small to conclude that the event rates differ. One subject is 16.7% of DummyG but only 8.3% of DummyH.
+
+## Treatment-emergent adverse events
+
+### Definition used
+
+A TEAE generally means an event that starts, or gets worse, after treatment begins. The programs classify each event by its start date:
+
+| `TX_AE` | Rule | Events |
+|---|---|---|
+| 1 = Treatment-emergent | Started on or after the date of first dose | 45 |
+| 0 = Before treatment | Started before the date of first dose | 5 |
+| 2 = Unconfirmed | Start day missing because the start date is partial | 5 |
+
+### Reasons for the decisions
+
+**No cut-off after the last dose.** Many studies stop counting events as treatment-emergent a set time after the last dose. That period depends on the drug and is defined in the protocol or SAP. Neither was available, so no cut-off was assumed, and events during follow-up are counted.
+
+**Partial dates left as unconfirmed.** Five events have a start date with only a year, or a year and month. Their status was not guessed. They are included in the "Total" row of Table 3 but not in the TEAE rows or Table 4.
+
+### Comparison with the flag in the source data
+
+The source data has its own treatment-emergent flag (`AETRTEM` in SUPPAE). The tables do not use it. Comparing the two afterwards gives:
+
+| Derived here | Flag = Y | Flag = N | Total |
+|---|---|---|---|
+| Treatment-emergent | 29 | 16 | 45 |
+| Before treatment | 0 | 5 | 5 |
+| Unconfirmed | 3 | 2 | 5 |
+| **Total** | **32** | **23** | **55** |
+
+The 16 events counted here but not by the flag all started in the follow-up period, at least 39 days after the last dose. The 29 events that both count started no later than 28 days after it. This suggests that the flag applies a cut-off after the last dose, although the rule itself was not documented in the material provided.
+
+### Effect on the results
+
+Subjects (%) and number of events under each definition:
+
+| Definition | DummyG (N=6) | DummyH (N=12) | Total (N=18) |
+|---|---|---|---|
+| **Used in the tables** | 4 (66.7) 11 | 10 (83.3) 34 | 14 (77.8) 45 |
+| Source data flag | 4 (66.7) 9 | 8 (66.7) 23 | 12 (66.7) 32 |
+| Used in the tables, plus all partial dates | 4 (66.7) 13 | 11 (91.7) 37 | 15 (83.3) 50 |
+
+The choice matters in two ways:
+
+- With the source data flag, the proportion of subjects with a TEAE is the same in both arms.
+- The one serious event started during follow-up, so the flag does not count it as treatment-emergent.
+
+The event that led to withdrawal of study drug is counted under every definition.
+
+## Other decisions
+
+**Two subjects with no treatment arm.** Two subjects have a blank arm in DM and no eligibility record in DS. They were never randomized or treated, so they are counted as screening failures. That is why Table 1 shows 15 screening failures while DM labels 13.
+
+**Discontinuation means leaving the study.** Table 1 uses the trial completion records in DS, not those for stopping study drug. A subject can stop the drug because of an adverse event and remain in the study. This is why Table 3 shows one event leading to drug withdrawal while Table 1 shows no discontinuations due to adverse events.
+
+**Ongoing subjects.** Randomized subjects with a start date but no end date of participation are treated as ongoing.
+
+**Statistical tests.** Fisher's exact test was used for categorical variables because the cell counts are small. No test was run for ethnicity, because all randomized subjects are in the same category.
+
+## Limitations and next steps
+
+- Two of the five unconfirmed events have a start month that is clearly after the first dose. Under the definition above they could be counted as treatment-emergent, giving 47 events in 15 subjects. The other three started in the same month or year as the first dose, so their order cannot be determined.
+- Many SAPs count an event with a partial date as treatment-emergent unless the available date shows that it started before treatment. A full study would set this rule in advance.
+- The definition uses start dates only. It does not look for events that began before treatment and then worsened.
+- In a full study, I would confirm the follow-up cut-off with the study team, and show the alternative definition as a sensitivity analysis.
