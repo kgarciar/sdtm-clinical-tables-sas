@@ -44,7 +44,14 @@ The treatment period continues after the last dose. For most subjects with a rec
 
 ### Comparison with the flag in the source data
 
-The source data has its own treatment-emergent flag (`AETRTEM` in SUPPAE):
+The source data has its own flag, `AETRTEM` in SUPPAE, labelled "Treatment Emergent Flag". It came with the data; I did not create it. Every adverse event has one of two values:
+
+- **Y (yes):** the source data classifies the event as treatment-emergent.
+- **N (no):** the source data does not classify it as treatment-emergent, for example because it started before treatment or during follow-up.
+
+The source data marks the flag as "Derived", meaning it was calculated rather than recorded on the case report form, but does not give the rule. The flag describes timing only. It does not say whether the drug caused the event.
+
+The table compares my variable with the flag:
 
 | `TX_AE` | Flag = Y | Flag = N | Total |
 |---|---|---|---|
