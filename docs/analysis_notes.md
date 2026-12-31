@@ -50,22 +50,22 @@ The source data has its own treatment-emergent flag (`AETRTEM` in SUPPAE). The t
 
 ### Why 16 events differ
 
-All 16 events started during follow-up, after the treatment period had ended. The rule used here has no end point, so it counts them. The flag does not.
+**The study period (`EPOCH`) supports not counting these 16 events as treatment-emergent.** All 16 started during follow-up, after the treatment period had ended. `TX_AE` counts them because its rule has no end point. The source flag does not count them.
 
-The flag matches the study period recorded for each event (`EPOCH` in AE) in all 55 cases:
+`EPOCH` in AE records the study period in which each event started. The flag agrees with it for all 55 events: every event recorded in the treatment period is flagged Y, and every other event is flagged N.
 
 | `EPOCH` | Flag = Y | Flag = N |
 |---|---|---|
 | Screening | 0 | 5 |
 | Treatment | 32 | 0 |
-| Follow-up | 0 | 16 |
+| **Follow-up** | **0** | **16** |
 | Blank | 0 | 2 |
 
 The treatment period continues after the last dose. For most subjects with a recorded end date, it ended 25 to 32 days later. The 16 events started 39 to 206 days after the last dose, in 9 subjects.
 
 The data cannot show whether the flag was derived from the study period or from a fixed number of days. A cut-off anywhere from 28 to 38 days after the last dose would also match every event with a complete start date.
 
-The flag's approach is closer to the "during treatment" wording in ICH E9. The counts in the tables were kept as originally derived, and the effect of the difference is shown below.
+The flag's approach is also closer to the "during treatment" wording in ICH E9. This comparison was made after the tables were produced, so they still include the 16 events. The effect of using the flag instead is shown below.
 
 **A possible error in the flag.** One event, a rash, has the partial start date January 2019. The subject was dosed from 29 November 2018 to 24 January 2019, so the event started within the treatment period whatever the exact day. The flag is N, possibly because `EPOCH` is blank. Under the flag's own apparent rule, it would be expected to be Y, giving 33 events instead of 32.
 
