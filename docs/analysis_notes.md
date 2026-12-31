@@ -67,15 +67,14 @@ The two agree on every event with a complete start date and differ only on parti
 
 ### Effect on the results
 
-Subjects (%) and number of events under each definition:
+Subjects with at least one TEAE, and total number of TEAEs, under each definition:
 
-| Definition | DummyG (N=6) | DummyH (N=12) | Total (N=18) |
+| Definition | DummyG (N=6)<br>subjects (%) events | DummyH (N=12)<br>subjects (%) events | Total (N=18)<br>subjects (%) events |
 |---|---|---|---|
 | **Used in the tables** | 4 (66.7) 8 | 8 (66.7) 21 | 12 (66.7) 29 |
 | Source data flag | 4 (66.7) 9 | 8 (66.7) 23 | 12 (66.7) 32 |
-| First version, with no end point | 4 (66.7) 11 | 10 (83.3) 34 | 14 (77.8) 45 |
 
-The first version suggested a higher proportion of subjects with a TEAE on DummyH. Once follow-up events are left out, the proportion is the same in both arms. The event that led to withdrawal of study drug is counted under every definition.
+The proportion of subjects with a TEAE is the same in both arms under either definition. The event that led to withdrawal of study drug is counted under both.
 
 ## Other decisions
 

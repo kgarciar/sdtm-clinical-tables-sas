@@ -43,9 +43,9 @@ The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG an
 | Age, mean (SD) | 44.8 (12.19) | 43.7 (11.20) | 44.1 (11.19) | 0.8420 (t-test) |
 | Male, N (%) | 5 (83.3) | 9 (75.0) | 14 (77.8) | 1.0000 (Fisher's exact) |
 
-**Adverse events** ([Table 3](output/table3_adverse_event.rtf)), shown as subjects (%) and number of events
+**Adverse events** ([Table 3](output/table3_adverse_event.rtf))
 
-| | DummyG N (%) E | DummyH N (%) E | Total N (%) E |
+| | DummyG (N=6)<br>subjects (%) events | DummyH (N=12)<br>subjects (%) events | Total (N=18)<br>subjects (%) events |
 |---|---|---|---|
 | Any AE | 4 (66.7) 13 | 11 (91.7) 42 | 15 (83.3) 55 |
 | Treatment-emergent AE | 4 (66.7) 8 | 8 (66.7) 21 | 12 (66.7) 29 |
@@ -58,7 +58,7 @@ The serious, death and withdrawal rows count treatment-emergent events only. The
 
 [Table 4](output/table4_adverse_event_SOC.rtf) breaks the 29 treatment-emergent events down by SOC and PT.
 
-The [analysis notes](docs/analysis_notes.md) discuss these results, explain how treatment-emergent events were defined, and show how the counts change under other definitions.
+The [analysis notes](docs/analysis_notes.md) discuss these results, explain how treatment-emergent events were defined, and show how the counts compare with the flag in the source data.
 
 ## SAS skills shown
 
