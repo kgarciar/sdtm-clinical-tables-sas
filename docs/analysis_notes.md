@@ -14,15 +14,22 @@ The arms are too small to conclude that the event rates differ. One subject is 1
 
 ## Treatment-emergent adverse events
 
-### Definition used
+### Definition
 
-A TEAE generally means an event that starts, or gets worse, after treatment begins. The programs classify each event by its start date:
+The ICH E9 guideline defines a treatment-emergent event as one that "emerges during treatment having been absent pre-treatment", or that gets worse compared with the subject's state before treatment [1].
 
-| `TX_AE` | Rule | Events |
-|---|---|---|
-| 1 = Treatment-emergent | Started on or after the date of first dose | 45 |
-| 0 = Before treatment | Started before the date of first dose | 5 |
-| 2 = Unconfirmed | Start day missing because the start date is partial | 5 |
+### How it was applied
+
+`TX_AE` is a derived variable. It is not in the source data; I created it in `programs/01_derive_datasets.sas` to classify each adverse event by its start date relative to the date of first dose:
+
+| `TX_AE` (derived) | Rule | Events | Counted as TEAE? |
+|---|---|---|---|
+| 1 = Treatment-emergent | Started on or after the date of first dose | 45 | Yes |
+| 0 = Before treatment | Started before the date of first dose | 5 | No |
+| 2 = Unconfirmed | Start day missing because the start date is partial | 5 | No |
+| **All adverse events** | | **55** | |
+
+This rule is a simplified version of the ICH E9 definition. It uses start dates only, so it does not identify events that began before treatment and then worsened. It also counts events that started during follow-up, after the last dose.
 
 ### Reasons for the decisions
 
@@ -72,7 +79,10 @@ The event that led to withdrawal of study drug is counted under every definition
 
 ## Limitations and next steps
 
-- Two of the five unconfirmed events have a start month that is clearly after the first dose. Under the definition above they could be counted as treatment-emergent, giving 47 events in 15 subjects. The other three started in the same month or year as the first dose, so their order cannot be determined.
+- Two of the five unconfirmed events have a start month that is clearly after the first dose. Under the rule above they could be counted as treatment-emergent, giving 47 events in 15 subjects. The other three started in the same month or year as the first dose, so their order cannot be determined.
 - Many SAPs count an event with a partial date as treatment-emergent unless the available date shows that it started before treatment. A full study would set this rule in advance.
-- The definition uses start dates only. It does not look for events that began before treatment and then worsened.
 - In a full study, I would confirm the follow-up cut-off with the study team, and show the alternative definition as a sensitivity analysis.
+
+## Reference
+
+[1] International Conference on Harmonisation. *ICH Harmonised Tripartite Guideline E9: Statistical Principles for Clinical Trials*. Step 4 version, 5 February 1998. Glossary, "Treatment Emergent", p. 35. https://database.ich.org/sites/default/files/E9_Guideline.pdf
