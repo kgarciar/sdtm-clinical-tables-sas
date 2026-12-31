@@ -2,7 +2,7 @@
 PROJECT NAME:		Data Cleaning and Configuration
 AUTHOR:				Katherine Garcia-Rosales
 DATE CREATED:		27/08/2026
-DATE LAST UPDATED:	
+DATE LAST UPDATED:	01/01/2027
 PURPOSE:			This program imports SDTM source 
 datasets, performs data cleaning, derives analysis 
 variables, and creates analysis-ready datasets that 
@@ -309,7 +309,8 @@ data db.ae_random_sub_dv;
 3 = Event started after the treatment period ended (EPOCH is follow-up) - this is
 	not considered as treatment emergent. If only the year and month are known,
 	the whole month must fall after the treatment period
-The flag is used to identify adverse event status*/
+TX_AE is derived here. It is separate from the source data flag (AETRTEM in SUPPAE),
+which is not used in this program*/
 	/*First and last possible start dates when only year and month are known (YYYY-MM)*/
 	if length(AESTDTC) = 7 then do;
 		AEST_FIRST = input(cats(AESTDTC, "-01"), yymmdd10.);

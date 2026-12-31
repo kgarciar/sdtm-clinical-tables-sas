@@ -2,7 +2,7 @@
 PROJECT NAME:		Table Output
 AUTHOR:				Katherine Garcia-Rosales
 DATE CREATED:		27/08/2026
-DATE LAST UPDATED:	
+DATE LAST UPDATED:	01/01/2027
 PURPOSE:			Generate analysis ready tables using
 the datasets created in the 01_derive_datasets.sas program.
 This program creates subject disposition, demographic, and adverse
@@ -199,7 +199,7 @@ Includes:
 	- Statistical comparison p-values
 
 P-value: for continuous variables, t-test will be applied with an alpha threshold of 0.05; 
-for categorical variables, chi-square with Fisher's exact if small cell sizes.
+for categorical variables, Fisher's exact test will be applied because the cell counts are small.
 -----------------------------------------------------*/
 proc sql noprint;
 	select coalesce(sum(trtcd="DummyG"),0), 
