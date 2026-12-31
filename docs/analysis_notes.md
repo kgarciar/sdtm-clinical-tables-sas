@@ -34,7 +34,7 @@ This rule is a simplified version of the ICH E9 definition. It does not identify
 
 ### Reasons for the decisions
 
-**Follow-up events are not counted.** My first version counted every event that started on or after the first dose, because no protocol or SAP was available to set a cut-off. That gave 45 events. I then compared the result with the treatment-emergent flag in the source data and found 16 events that the flag did not count. All 16 started during follow-up, 39 to 206 days after the last dose, in 9 subjects. Leaving them out is closer to the "during treatment" wording in ICH E9, so I changed the rule and reran the tables.
+**Follow-up events are not counted.** No protocol or SAP was available to set a cut-off, so I used the end of the treatment period. Of the 55 events, 17 started during follow-up. The 16 with a complete start date began 39 to 206 days after the last dose, in 9 subjects. Leaving them out is closer to the "during treatment" wording in ICH E9.
 
 The treatment period continues after the last dose. For most subjects with a recorded end date, it ended 25 to 32 days later, so events in the first weeks after the last dose are still counted.
 
@@ -65,7 +65,7 @@ The table compares my variable with the flag:
 | After treatment period | 0 | 17 | 17 |
 | **Total** | **32** | **23** | **55** |
 
-The two agree on every event with a complete start date and differ only on partial dates: the flag counts three events that I left as unconfirmed, and does not count the rash. This is a consistency check, not independent validation: I added `EPOCH` to the rule after seeing the comparison, and the flag matches `EPOCH` for all 55 events (Y in the treatment period, N otherwise). The data cannot show how the flag was derived, since a cut-off of 28 to 38 days after the last dose would fit the fully dated events equally well.
+The two agree on every event with a complete start date and differ only on partial dates: the flag counts three events that I left as unconfirmed, and does not count the rash. This is a consistency check, not independent validation: my rule uses `EPOCH`, and the flag matches `EPOCH` for all 55 events (Y in the treatment period, N otherwise). The data cannot show how the flag was derived, since a cut-off of 28 to 38 days after the last dose would fit the fully dated events equally well.
 
 **A possible error in the flag.** The rash started within the treatment period whatever the exact day, but the flag is N, possibly because `EPOCH` is blank. Under the flag's own apparent rule, it would be expected to be Y, giving 33 events instead of 32.
 

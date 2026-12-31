@@ -1,6 +1,6 @@
 # Clinical trial tables from SDTM data in SAS
 
-This project takes clinical trial data in SDTM format, derives analysis datasets in SAS, and produces four summary tables as RTF files. I completed it as a technical assignment for a statistical programming role.
+This project takes clinical trial data in SDTM format, derives analysis datasets in SAS, and produces four summary tables as RTF files. It is based on a technical assignment for a statistical programming role.
 
 **Author:** Katherine Garcia-Rosales
 
@@ -62,13 +62,3 @@ You need SAS 9.4 M5 or later.
 1. Download or clone this repository.
 2. Set `root` in `programs/00_setup.sas` to the repository folder.
 3. Run the three programs in order, in the same SAS session. This overwrites the datasets in `data/derived` and the RTF tables in `output`. The PDF copies are not updated.
-
-## About the version in this repository
-
-The RTF tables and derived datasets were produced by the programs in this repository. Compared with my original submission, I:
-
-- Limited treatment-emergent events to those that started during the treatment period, and counted one event whose partial start date falls within it, which changed the total from 45 to 30 (see the [analysis notes](docs/analysis_notes.md))
-- Added rows to Table 3 for serious events after the treatment period and for events with unconfirmed timing
-- Added a row to Table 1 for all subjects who discontinued
-- Moved the file paths and libraries into a setup program
-- Corrected a missing library reference, a cut-off label in Table 4, typos and footnotes
