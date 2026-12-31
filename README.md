@@ -22,70 +22,17 @@ The data is fictional and does not describe real patients.
 
 ## Results
 
-The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG and 12 to DummyH.
+| Table | View | Download |
+|---|---|---|
+| 1. Disposition of subjects | [PDF](output/table1_disposition.pdf) | [RTF](output/table1_disposition.rtf) |
+| 2. Demographics | [PDF](output/table2_demo.pdf) | [RTF](output/table2_demo.rtf) |
+| 3. Overview of adverse events | [PDF](output/table3_adverse_event.pdf) | [RTF](output/table3_adverse_event.rtf) |
+| 4. Adverse events by SOC and PT | [PDF](output/table4_adverse_event_SOC.pdf) | [RTF](output/table4_adverse_event_SOC.rtf) |
 
-**Disposition** (Table 1: [PDF](output/table1_disposition.pdf), [RTF](output/table1_disposition.rtf); without the discontinuation reasons that had no subjects)
+- **Subjects:** 33 enrolled and 18 randomized, 6 to DummyG and 12 to DummyH. Of these, 11 completed the study, 5 were ongoing and 2 discontinued.
+- **Adverse events:** 13 of the 18 randomized subjects (72.2%) had 30 treatment-emergent events. None were serious. The one serious event in the study started during follow-up.
 
-| | DummyG N (%) | DummyH N (%) | Total N (%) |
-|---|---|---|---|
-| Patients enrolled | | | 33 (100.0) |
-| Screening failures | | | 15 (45.5) |
-| Randomized subjects | 6 (100.0) | 12 (100.0) | 18 (100.0) |
-| Completed study | 3 (50.0) | 8 (66.7) | 11 (61.1) |
-| Ongoing | 2 (33.3) | 3 (25.0) | 5 (27.8) |
-| Discontinued study | 1 (16.7) | 1 (8.3) | 2 (11.1) |
-| Discontinued: lost to follow-up | 1 (16.7) | 0 (0.0) | 1 (5.6) |
-| Discontinued: withdrawal by subject | 0 (0.0) | 1 (8.3) | 1 (5.6) |
-
-<details>
-<summary>Show the full Table 1 as produced by SAS</summary>
-
-![Table 1: disposition of all enrolled subjects](docs/images/table1_disposition.png)
-
-</details>
-
-**Demographics** (Table 2: [PDF](output/table2_demo.pdf), [RTF](output/table2_demo.rtf); selected rows)
-
-| | DummyG | DummyH | Total | p-value |
-|---|---|---|---|---|
-| Age, mean (SD) | 44.8 (12.19) | 43.7 (11.20) | 44.1 (11.19) | 0.8420 (t-test) |
-| Male, N (%) | 5 (83.3) | 9 (75.0) | 14 (77.8) | 1.0000 (Fisher's exact) |
-
-<details>
-<summary>Show the full Table 2 as produced by SAS</summary>
-
-![Table 2: demographics of all randomized subjects](docs/images/table2_demo.png)
-
-</details>
-
-**Adverse events** (Table 3: [PDF](output/table3_adverse_event.pdf), [RTF](output/table3_adverse_event.rtf); selected rows)
-
-| | DummyG (N=6)<br>subjects (%) events | DummyH (N=12)<br>subjects (%) events | Total (N=18)<br>subjects (%) events |
-|---|---|---|---|
-| Any AE | 4 (66.7) 13 | 11 (91.7) 42 | 15 (83.3) 55 |
-| Treatment-emergent AE | 4 (66.7) 8 | 9 (75.0) 22 | 13 (72.2) 30 |
-| Serious AE | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
-| AE leading to death | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
-| AE leading to withdrawal of study drug | 1 (16.7) 1 | 0 (0.0) 0 | 1 (5.6) 1 |
-| Serious AE after treatment period | 0 (0.0) 0 | 1 (8.3) 1 | 1 (5.6) 1 |
-| AE with unconfirmed timing | 1 (16.7) 1 | 2 (16.7) 2 | 3 (16.7) 3 |
-
-The serious, death and withdrawal rows count treatment-emergent events only. The one serious event in the study started during follow-up, so it has its own row. The last row counts events with a partial start date that does not show whether they were treatment-emergent.
-
-<details>
-<summary>Show the full Table 3 as produced by SAS</summary>
-
-![Table 3: overview of adverse events](docs/images/table3_adverse_event.png)
-
-</details>
-
-**Adverse events by SOC and PT** (Table 4: [PDF](output/table4_adverse_event_SOC.pdf), [RTF](output/table4_adverse_event_SOC.rtf))
-
-This table breaks down the 30 treatment-emergent events.
-
-![Table 4: treatment-emergent adverse events by system organ class and preferred term](docs/images/table4_adverse_event_SOC.png)
-
-The [analysis notes](docs/analysis_notes.md) discuss these results, explain how treatment-emergent events were defined, and show how the counts compare with the flag in the source data.
+The [analysis notes](docs/analysis_notes.md) discuss the results, explain how treatment-emergent events were defined, and compare the counts with the flag in the source data.
 
 ## SAS skills shown
 
@@ -106,7 +53,6 @@ The [analysis notes](docs/analysis_notes.md) discuss these results, explain how 
 | `data/raw/` | The SDTM workbook |
 | `data/derived/` | The four derived datasets (`.sas7bdat`) |
 | `output/` | The RTF tables, with PDF copies made from them in Word |
-| `docs/images/` | Images of the tables for this page |
 | `docs/analysis_notes.md` | Results, decisions and limitations |
 
 ## Running the programs
@@ -115,7 +61,7 @@ You need SAS 9.4 M5 or later.
 
 1. Download or clone this repository.
 2. Set `root` in `programs/00_setup.sas` to the repository folder.
-3. Run the three programs in order, in the same SAS session. This overwrites the datasets in `data/derived` and the RTF tables in `output`. The PDF copies and images are not updated.
+3. Run the three programs in order, in the same SAS session. This overwrites the datasets in `data/derived` and the RTF tables in `output`. The PDF copies are not updated.
 
 ## About the version in this repository
 
