@@ -24,7 +24,7 @@ The data is fictional and does not describe real patients.
 
 The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG and 12 to DummyH.
 
-**Disposition** ([Table 1](output/table1_disposition.rtf))
+**Disposition** ([Table 1](output/table1_disposition.rtf), without the discontinuation reasons that had no subjects)
 
 | | DummyG N (%) | DummyH N (%) | Total N (%) |
 |---|---|---|---|
@@ -33,6 +33,7 @@ The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG an
 | Randomized subjects | 6 (100.0) | 12 (100.0) | 18 (100.0) |
 | Completed study | 3 (50.0) | 8 (66.7) | 11 (61.1) |
 | Ongoing | 2 (33.3) | 3 (25.0) | 5 (27.8) |
+| Discontinued study | 1 (16.7) | 1 (8.3) | 2 (11.1) |
 | Discontinued: lost to follow-up | 1 (16.7) | 0 (0.0) | 1 (5.6) |
 | Discontinued: withdrawal by subject | 0 (0.0) | 1 (8.3) | 1 (5.6) |
 
@@ -43,20 +44,21 @@ The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG an
 | Age, mean (SD) | 44.8 (12.19) | 43.7 (11.20) | 44.1 (11.19) | 0.8420 (t-test) |
 | Male, N (%) | 5 (83.3) | 9 (75.0) | 14 (77.8) | 1.0000 (Fisher's exact) |
 
-**Adverse events** ([Table 3](output/table3_adverse_event.rtf))
+**Adverse events** ([Table 3](output/table3_adverse_event.rtf), selected rows)
 
 | | DummyG (N=6)<br>subjects (%) events | DummyH (N=12)<br>subjects (%) events | Total (N=18)<br>subjects (%) events |
 |---|---|---|---|
 | Any AE | 4 (66.7) 13 | 11 (91.7) 42 | 15 (83.3) 55 |
-| Treatment-emergent AE | 4 (66.7) 8 | 8 (66.7) 21 | 12 (66.7) 29 |
+| Treatment-emergent AE | 4 (66.7) 8 | 9 (75.0) 22 | 13 (72.2) 30 |
 | Serious AE | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
 | AE leading to death | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
 | AE leading to withdrawal of study drug | 1 (16.7) 1 | 0 (0.0) 0 | 1 (5.6) 1 |
 | Serious AE after treatment period | 0 (0.0) 0 | 1 (8.3) 1 | 1 (5.6) 1 |
+| AE with unconfirmed timing | 1 (16.7) 1 | 2 (16.7) 2 | 3 (16.7) 3 |
 
-The serious, death and withdrawal rows count treatment-emergent events only. The last row reports the one serious event in the study, which started during follow-up.
+The serious, death and withdrawal rows count treatment-emergent events only. The one serious event in the study started during follow-up, so it has its own row. The last row counts events with a partial start date that does not show whether they were treatment-emergent.
 
-[Table 4](output/table4_adverse_event_SOC.rtf) breaks the 29 treatment-emergent events down by SOC and PT.
+[Table 4](output/table4_adverse_event_SOC.rtf) breaks the 30 treatment-emergent events down by SOC and PT.
 
 The [analysis notes](docs/analysis_notes.md) discuss these results, explain how treatment-emergent events were defined, and show how the counts compare with the flag in the source data.
 
@@ -93,7 +95,8 @@ You need SAS 9.4 M5 or later.
 
 The RTF tables and derived datasets were produced by the programs in this repository. Compared with my original submission, I:
 
-- Limited treatment-emergent events to those that started during the treatment period, which reduced them from 45 to 29 (see the [analysis notes](docs/analysis_notes.md))
-- Added a row to Table 3 for serious events after the treatment period
+- Limited treatment-emergent events to those that started during the treatment period, and counted one event whose partial start date falls within it, which changed the total from 45 to 30 (see the [analysis notes](docs/analysis_notes.md))
+- Added rows to Table 3 for serious events after the treatment period and for events with unconfirmed timing
+- Added a row to Table 1 for all subjects who discontinued
 - Moved the file paths and libraries into a setup program
 - Corrected a missing library reference, a cut-off label in Table 4, typos and footnotes
