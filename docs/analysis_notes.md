@@ -61,11 +61,7 @@ The table compares my variable with the flag:
 | After treatment period | 0 | 16 | 16 |
 | **Total** | **32** | **23** | **55** |
 
-The two agree on every event with a complete start date. They differ only on partial dates: the flag counts three of the five as treatment-emergent.
-
-This agreement is a consistency check, not independent validation. I added `EPOCH` to the rule after seeing the comparison, and the flag itself follows `EPOCH`.
-
-The flag also agrees with `EPOCH` for all 55 events. Every event recorded in the treatment period is flagged Y, and every other event is flagged N. The data cannot show whether the flag was derived from `EPOCH` or from a fixed number of days: a cut-off anywhere from 28 to 38 days after the last dose would also match every event with a complete start date.
+The two agree on every event with a complete start date and differ only on partial dates, where the flag counts three of the five as treatment-emergent. This is a consistency check, not independent validation: I added `EPOCH` to the rule after seeing the comparison, and the flag matches `EPOCH` for all 55 events (Y in the treatment period, N otherwise). The data cannot show how the flag was derived, since a cut-off of 28 to 38 days after the last dose would fit the fully dated events equally well.
 
 **A possible error in the flag.** One event, a rash, has the partial start date January 2019. The subject was dosed from 29 November 2018 to 24 January 2019, so the event started within the treatment period whatever the exact day. The flag is N, possibly because `EPOCH` is blank. Under the flag's own apparent rule, it would be expected to be Y, giving 33 events instead of 32.
 
