@@ -90,6 +90,8 @@ You need SAS 9.4 M5 or later.
 
 ## About the version in this repository
 
+**Work in progress on this branch:** the treatment-emergent rule now excludes events that started after the treatment period. The tables, derived datasets, results and notes still reflect the earlier rule until the programs are rerun.
+
 The RTF tables and derived datasets are the original output. Since producing them, I have changed the programs in these ways and have not yet rerun them:
 
 - Moved the file paths and libraries into a setup program
@@ -97,4 +99,4 @@ The RTF tables and derived datasets are the original output. Since producing the
 - Lengthened the Table 4 label so that a long SOC name is no longer cut off
 - Corrected typos and reworded three footnotes
 
-These changes are not expected to affect any counts or statistics. The original tables still show the shortened SOC name and the earlier footnotes.
+The changes in this list are not expected to affect any counts or statistics. The original tables still show the shortened SOC name and the earlier footnotes.

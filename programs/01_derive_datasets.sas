@@ -284,7 +284,8 @@ proc format;
 	value treatment_ae
 		0 = "0=AE Before TX"
 		1 = "1=TX Emergent AE"
-		2 = "2=Unconfirmed";
+		2 = "2=Unconfirmed"
+		3 = "3=AE After TX Period";
 run;
 
 data db.ae_random_sub_dv;
@@ -292,17 +293,24 @@ data db.ae_random_sub_dv;
 	
 /*Treatment emergent AE:
 0 = Event occurred before treatment - this is not considered as treatment emergent
-1 = Event occurred after treatment start
-2 = Unable to determine status
+1 = Event started on or after the first dose, during the treatment period (EPOCH)
+2 = Unable to determine status (start day is missing)
+3 = Event started after the treatment period ended (EPOCH is follow-up) - this is
+	not considered as treatment emergent
 The flag is used to identify adverse event status*/
 	if AESTDY = . then TX_AE = 2;
-	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY >= 1 then TX_AE = 1;
+	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY >= 1 and EPOCH = "TREATMENT" then TX_AE = 1;
+	else if AESTDTC_NUM >= RFXSTDTC_NUM and AESTDY >= 1 and EPOCH = "FOLLOW-UP" then TX_AE = 3;
 	else if AESTDTC_NUM < RFXSTDTC_NUM and AESTDY < 0 then TX_AE = 0;
 
 	format TX_AE treatment_ae. ;
 run;
+/*QC: every event should have a TX_AE value, and TX_AE = 1 should only
+appear with EPOCH = TREATMENT*/
+proc freq data=db.ae_random_sub_dv; table TX_AE*EPOCH/list missing; run;
+
 /*QC
-proc freq data=ae_random_sub_dv; table TX_AE*RFXSTDTC_NUM*AESTDTC_NUM*AESTDY/list missing; run;*/
+proc freq data=db.ae_random_sub_dv; table TX_AE*RFXSTDTC_NUM*AESTDTC_NUM*AESTDY/list missing; run;*/
 
  
 
@@ -319,4 +327,4 @@ proc sort data=db.ae_random_sub_dv(where=(TX_AE = 1))
 		out=db.ae_random_excl;
 	by AESOC;
 run;
-/*n=45*/
+/*n=29*/
