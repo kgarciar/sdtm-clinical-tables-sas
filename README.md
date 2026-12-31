@@ -48,14 +48,15 @@ The study had 33 enrolled subjects. Of these, 18 were randomized: 6 to DummyG an
 | | DummyG N (%) E | DummyH N (%) E | Total N (%) E |
 |---|---|---|---|
 | Any AE | 4 (66.7) 13 | 11 (91.7) 42 | 15 (83.3) 55 |
-| Treatment-emergent AE | 4 (66.7) 11 | 10 (83.3) 34 | 14 (77.8) 45 |
-| Serious AE | 0 (0.0) 0 | 1 (8.3) 1 | 1 (5.6) 1 |
+| Treatment-emergent AE | 4 (66.7) 8 | 8 (66.7) 21 | 12 (66.7) 29 |
+| Serious AE | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
 | AE leading to death | 0 (0.0) 0 | 0 (0.0) 0 | 0 (0.0) 0 |
 | AE leading to withdrawal of study drug | 1 (16.7) 1 | 0 (0.0) 0 | 1 (5.6) 1 |
+| Serious AE after treatment period | 0 (0.0) 0 | 1 (8.3) 1 | 1 (5.6) 1 |
 
-The serious, death and withdrawal rows count treatment-emergent events only.
+The serious, death and withdrawal rows count treatment-emergent events only. The last row reports the one serious event in the study, which started during follow-up.
 
-[Table 4](output/table4_adverse_event_SOC.rtf) breaks the 45 treatment-emergent events down by SOC and PT.
+[Table 4](output/table4_adverse_event_SOC.rtf) breaks the 29 treatment-emergent events down by SOC and PT.
 
 The [analysis notes](docs/analysis_notes.md) discuss these results, explain how treatment-emergent events were defined, and show how the counts change under other definitions.
 
@@ -90,13 +91,9 @@ You need SAS 9.4 M5 or later.
 
 ## About the version in this repository
 
-**Work in progress on this branch:** the treatment-emergent rule now excludes events that started after the treatment period. The tables, derived datasets, results and notes still reflect the earlier rule until the programs are rerun.
+The RTF tables and derived datasets were produced by the programs in this repository. Compared with my original submission, I:
 
-The RTF tables and derived datasets are the original output. Since producing them, I have changed the programs in these ways and have not yet rerun them:
-
+- Limited treatment-emergent events to those that started during the treatment period, which reduced them from 45 to 29 (see the [analysis notes](docs/analysis_notes.md))
+- Added a row to Table 3 for serious events after the treatment period
 - Moved the file paths and libraries into a setup program
-- Corrected a missing library reference (`random_sub` is now `db.random_sub`)
-- Lengthened the Table 4 label so that a long SOC name is no longer cut off
-- Corrected typos and reworded three footnotes
-
-The changes in this list are not expected to affect any counts or statistics. The original tables still show the shortened SOC name and the earlier footnotes.
+- Corrected a missing library reference, a cut-off label in Table 4, typos and footnotes
