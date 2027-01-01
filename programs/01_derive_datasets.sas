@@ -182,7 +182,7 @@ proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS/missing 
 				Retaining one record per subject
 
 Creating a dataset that contains one record per USUBJID with 
-the enrollment status. This will be used for Table 1.
+the enrollment status. This will be used for Table 14.1.1.
 -----------------------------------------------------------*/
 *sorting by USUBJID first;
 proc sort data=dispo_demo_enroll; by USUBJID; run;
@@ -239,7 +239,7 @@ run;
 				Randomized Subjects Dataset
 
 Creating a dataset that includes only the randomized
-subjects. This will be used for Table 2.
+subjects. This will be used for Table 14.1.2.
 ----------------------------------------------------------*/
 data db.random_sub;
 	set db.dispo_demo_dv;
@@ -253,7 +253,7 @@ run;
 	 Randomized Subjects and Adverse Event Dataset
 
 Joining adverse event data for subjects who have been randomized. 
-This will be used for Table 3.
+This will be used for Table 14.3.1.1.
 
 RFXSTDTC and AESTDTC are character datetime variables. In the proc sql,
 they are converted to numeric SAS dates (is8601da. / is8601dt. informats).
@@ -352,7 +352,7 @@ proc freq data=db.ae_random_sub_dv; table TX_AE*RFXSTDTC_NUM*AESTDTC_NUM*AESTDY/
 	Subset Randomized Subjects with Adverse Events
 
 Keeping only treatment-emergent adverse events by system organ class (AESOC)
-This will be used for Table 4.
+This will be used for Table 14.3.1.2.
 ----------------------------------------------------------*/
 proc sort data=db.ae_random_sub_dv(where=(TX_AE = 1))
 		out=db.ae_random_excl;
