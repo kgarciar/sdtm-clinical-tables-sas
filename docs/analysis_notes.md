@@ -8,9 +8,9 @@ These notes discuss the results and explain the main decisions behind them. In a
 
 **Demographics:** The two treatment arms were similar in mean age (44.8 and 43.7 years) and proportion of men (83.3% and 75.0%). With n=6 and n=12 subjects, the tests have little power, so a high p-value does not show that the arms were equivalent.
 
-**Adverse events:** 13 of the 18 randomized subjects (72.2%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 9 of 12 on DummyH. The most common were headache, nasopharyngitis and ulcerative colitis (3 subjects each). One event led to withdrawal of the study drug. None were serious and none led to death. One serious event started during follow-up, after the treatment period, and is reported in its own row of Table 3.
+**Adverse events:** 13 of the 18 randomized subjects (72.2%) had at least one treatment-emergent adverse event (TEAE): 4 of 6 on DummyG and 9 of 12 on DummyH. The most common were headache, nasopharyngitis and ulcerative colitis (3 subjects each). Four events were recorded as related to the study drug, all on DummyG (3 of 6 subjects). Five events were grade 2, and none were higher. One event led to withdrawal of the study drug. None were serious and none led to death. One serious event started during follow-up, after the treatment period, and is reported in its own row of Table 14.3.1.1.
 
-The arms are too small to conclude that the event rates differ. One subject is 16.7% of DummyG but only 8.3% of DummyH.
+The arms are too small to conclude that the event rates differ, including for related events. One subject is 16.7% of DummyG but only 8.3% of DummyH.
 
 ## Treatment-emergent adverse events
 
@@ -42,9 +42,9 @@ The treatment period continues after the last dose. For most subjects with a rec
 
 The same rule works in the other direction. One event, a knee cartilage removal, started in March 2019, after that subject's treatment period ended on 1 December 2018. It is classified as after the treatment period.
 
-The other three were left as unconfirmed rather than guessed. They are included in the "Total" row of Table 3 and shown in their own row, but not in the TEAE rows or Table 4.
+The other three were left as unconfirmed rather than guessed. They are included in the "Any AE" row of Table 14.3.1.1 and shown in their own row, but not in the TEAE rows or Table 14.3.1.2.
 
-**The serious event stays visible.** The only serious event started 193 days after the last dose, so it is not treatment-emergent. Table 3 reports it in a separate row, so that it is not missed.
+**The serious event stays visible.** The only serious event started 193 days after the last dose, so it is not treatment-emergent. Table 14.3.1.1 reports it in a separate row, so that it is not missed.
 
 ### Comparison with the flag in the source data
 
@@ -82,9 +82,9 @@ The definitions differ by one subject on DummyH, the one with the rash. The even
 
 ## Other decisions
 
-**Two subjects with no treatment arm.** Two subjects have a blank arm in DM and no eligibility record in DS. They were never randomized or treated, so they are counted as screening failures. That is why Table 1 shows 15 screening failures while DM labels 13.
+**Two subjects with no treatment arm.** Two subjects have a blank arm in DM and no eligibility record in DS. They were never randomized or treated, so they are counted as screening failures. That is why Table 14.1.1 shows 15 screening failures while DM labels 13.
 
-**Discontinuation means leaving the study.** Table 1 uses the trial completion records in DS, not those for stopping study drug. A subject can stop the drug because of an adverse event and remain in the study. This is why Table 3 shows one event leading to drug withdrawal while Table 1 shows no discontinuations due to adverse events.
+**Discontinuation means leaving the study.** Table 14.1.1 uses the trial completion records in DS, not those for stopping study drug. A subject can stop the drug because of an adverse event and remain in the study. This is why Table 14.3.1.1 shows one event leading to drug withdrawal while Table 14.1.1 shows no discontinuations due to adverse events.
 
 **Ongoing subjects.** Randomized subjects with a start date but no end date of participation are treated as ongoing.
 

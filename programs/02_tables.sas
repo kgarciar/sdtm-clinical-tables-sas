@@ -3,21 +3,20 @@ PROJECT NAME:		Table Output
 AUTHOR:				Katherine Garcia-Rosales
 DATE CREATED:		27/08/2026
 DATE LAST UPDATED:	01/01/2027
-PURPOSE:			Generate analysis ready tables using
-the datasets created in the 01_derive_datasets.sas program.
-This program creates subject disposition, demographic, and adverse
-event summary tables.	
- 
+PURPOSE:			Generate the summary tables from the datasets
+created in the 01_derive_datasets.sas program. The layouts follow the
+style of a clinical study report.
+
 TABLES GENERATED:
-Table 1 :Disposition of subject
-Table 2 :Demographics of all randomized subjects
-Table 3 :Adverse events among randomized subjects
-Table 4 :Treatment emergent adverse events by SOC and PT 
-		 among randomized subjects
+Table 14.1.1	: Subject disposition (all enrolled subjects)
+Table 14.1.2	: Demographics (randomized subjects)
+Table 14.3.1.1	: Overview of treatment-emergent adverse events
+				  (randomized subjects)
+Table 14.3.1.2	: Treatment-emergent adverse events by SOC and PT
+				  (randomized subjects)
 
 OUTPUT FILE FORMAT: .rtf files
 ******************************************************/
-
 
 
 /*-------------------- Setup ------------------*/
@@ -26,199 +25,240 @@ they define the output path, the DB library and the formats*/
 
 
 /*------------- Global reporting format -------------*/
-*nodate: suppress the execution date in the output
-nonumber: suppress page number
-orientation: portrait layout for output files*;
-options nodate nonumber orientation=portrait;
+/*nodate/nonumber: the date and page number are written in the titles and
+footnotes instead*/
+options nodate nonumber orientation=landscape
+		topmargin=1in bottommargin=1in leftmargin=1in rightmargin=1in;
 ods escapechar="^";
 
+/*Text style for titles and footnotes, and the font used in every table.
+A fixed-width font keeps the numbers lined up*/
+%let txt = ^S={fontstyle=roman fontweight=medium fontfamily='Courier New' fontsize=9pt};
+%let cellfont = fontfamily='Courier New' fontsize=9pt;
+
+/*Date and time of the run, printed in the last footnote*/
+%let rundt = %sysfunc(date(), date9.) %sysfunc(time(), tod5.);
 
 
-/*------------------- Table 1 OUTPUT -----------------
-				Disposition of subject
------------------------------------------------------*/
 /*----------------------------------------------------
-DENOMINATORS:
-Calculate denominators used in percentage calculations.
-
-These values become macro variables so they can be
-referenced throughout the table generation process.
-	n_enrolled = total enrolled subjects
-	n_dummyg = randomized subjects in DummyG
-	n_dummyh = randomized subjects in DummyH
-	n_randtot = total randomized subjects
+DENOMINATORS, used in the percentages and column headers
+	n_enrolled	= total enrolled subjects
+	n_g			= randomized subjects in DummyG
+	n_h			= randomized subjects in DummyH
+	n_t			= total randomized subjects
 -----------------------------------------------------*/
 proc sql noprint;
-	select count(*) 						into :n_enrolled trimmed 	from db.dispo_demo_dv;
-	select coalesce(sum(trtcd="DummyG"),0) 	into :n_dummyg 				from db.dispo_demo_dv;
-	select coalesce(sum(trtcd="DummyH"),0) 	into :n_dummyh 				from db.dispo_demo_dv;
-	select sum(PATIENT_ENROLLED_STATUS=2) 	into :n_randtot 			from db.dispo_demo_dv;
+	select count(*), max(STUDYID)
+		into :n_enrolled trimmed, :studyid trimmed
+	from db.dispo_demo_dv;
+	select coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0), count(*)
+		into :n_g trimmed, :n_h trimmed, :n_t trimmed
+	from db.random_sub;
 quit;
-
-*debug statement to get a count of these variables;
-%put NOTE: n_enrolled=&n_enrolled n_dummyg=&n_dummyg n_dummyh=&n_dummyh n_randtot=&n_randtot;
+%put NOTE: n_enrolled=&n_enrolled n_g=&n_g n_h=&n_h n_t=&n_t studyid=&studyid;
 
 
-/*----------------------------------------------------
-T1 MACRO: ROW BUILDER
-Creating one reporting row at a time.
 
-Every row in the final table represents a different
-subset of subjects. Instead of writing repetitive SQL and DATA steps,
-the macro allows us to create rows dynamically by specifying
-	label 		= row label
-	where 		= subject selection criteria
-	basis=rand 	= denominator type; %s calculated using randomized
-					subjects as denominator.
-	headerfl 	= formatting flag
-The resulting rows will be appended together to create
-the final table
------------------------------------------------------*/	
-%macro add_row(label=, where=, basis=rand, headerfl=0);
-	proc sql noprint;
-		select coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0), count(*)
-			into :ng trimmed, :nh trimmed, :nt trimmed
-		from db.dispo_demo_dv 
-		where %unquote(&where);
-	quit;
+/*====================================================
+				SHARED MACROS
+Each table is built one row at a time. Every row has the same
+variables, so the macros below can be used by all four tables:
+	label				= row label
+	indent				= indent level of the label (0, 1 or 2)
+	g_n, h_n, t_n		= n (%) or statistic: DummyG, DummyH, total
+	g_e, h_e, t_e		= number of events
+	pval				= p-value
+====================================================*/
 
+/*Defines the row variables and sets them to blank*/
+%macro row_vars;
+	length label $200 indent 8 g_n h_n t_n $60 g_e h_e t_e $8 pval $30;
+	call missing(label, indent, g_n, h_n, t_n, g_e, h_e, t_e, pval);
+%mend row_vars;
+
+/*Writes n (%) as text. The part after n is always 7 characters, or nothing
+when n is 0, so the numbers line up: "4 (66.7)", "1 ( 5.6)", "6  (100)", "0"*/
+%macro npct(out=, n=, denom=);
+	_pct = divide(&n, &denom) * 100;
+	if &n = 0 then &out = "0";
+	else if _pct >= 99.95 then &out = strip(put(&n, 8.)) || "  (100)";
+	else &out = strip(put(&n, 8.)) || " (" || put(_pct, 4.1) || ")";
+	drop _pct;
+%mend npct;
+
+/*Adds a row with a label only: a section heading, or a blank line when the
+label is left empty*/
+%macro add_label(ds=, label=, indent=0, pval=);
 	data _row;
-		length label $50 dummyg dummyh total $20;
+		%row_vars
 		label = "&label";
-		headerfl = &headerfl;
+		indent = &indent;
+		pval = "&pval";
+	run;
+	proc append base=&ds data=_row force; run;
+%mend add_label;
 
-		%if &basis = rand %then %do;
-			dummyg = catx(" ", &ng, cats("(",strip(put(divide(&ng,&n_dummyg)*100,6.1)),")"));
-			dummyh = catx(" ", &nh, cats("(",strip(put(divide(&nh,&n_dummyh)*100,6.1)),")"));
-			total = catx(" ", &nt, cats("(",strip(put(divide(&nt,&n_randtot)*100,6.1)),")"));
+/*Pads one value so that its first number lines up down the column.
+WIDTH is the longest text that can follow the first number*/
+%macro pad(var=, width=);
+	if not missing(&var) then do;
+		_p = notdigit(trim(&var));
+		if _p = 0 then _k = &width;
+		else _k = &width - (length(&var) - _p + 1);
+		if _k > 0 then &var = trim(&var) || "^{nbspace " || strip(put(_k, 8.)) || "}";
+	end;
+	drop _p _k;
+%mend pad;
+
+/*Final step before printing: indents the labels and lines up the numbers*/
+%macro finish(ds=, width=7);
+	data &ds;
+		set &ds;
+		if indent > 0 then
+			label = "^{nbspace " || strip(put(indent * 3, 8.)) || "}" || trim(label);
+		%pad(var=g_n, width=&width)
+		%pad(var=h_n, width=&width)
+		%pad(var=t_n, width=&width)
+	run;
+%mend finish;
+
+/*Titles: study and page number, then table number, title and population*/
+%macro titles(num=, title=, pop=);
+	title1 j=l "&txt.Study &studyid" j=r "&txt.Page ^{thispage} of ^{lastpage}";
+	title2 " ";
+	title3 j=c "&txt.Table &num";
+	title4 j=c "&txt.&title";
+	title5 j=c "&txt.&pop";
+	title6 " ";
+%mend titles;
+
+/*Prints a table with one n (%) column per arm (events=0), or with an extra
+column for the number of events (events=1). PVALUE=1 adds a p-value column and
+leaves n (%) out of the headers, because that table mixes statistics*/
+%macro print_table(ds=, file=, events=0, pvalue=0, total_n=&n_t);
+	ods rtf file="&output./&file" style=journal;
+
+	proc report data=&ds nowd split="~"
+		style(report)={cellpadding=2pt}
+		style(header)={fontstyle=roman fontweight=medium just=center &cellfont}
+		style(column)={&cellfont};
+
+		%if &events = 1 %then %do;
+			column label
+				("DummyG~(N=&n_g)" g_n g_e)
+				("DummyH~(N=&n_h)" h_n h_e)
+				("Total~(N=&total_n)" t_n t_e);
+			define label / display " " style(column)={just=left cellwidth=3.8in asis=on};
+			define g_n / display "n (%)" style(header)={just=right} style(column)={just=right cellwidth=1.2in asis=on};
+			define h_n / display "n (%)" style(header)={just=right} style(column)={just=right cellwidth=1.2in asis=on};
+			define t_n / display "n (%)" style(header)={just=right} style(column)={just=right cellwidth=1.2in asis=on};
+			define g_e / display "E" style(header)={just=right} style(column)={just=right cellwidth=0.45in};
+			define h_e / display "E" style(header)={just=right} style(column)={just=right cellwidth=0.45in};
+			define t_e / display "E" style(header)={just=right} style(column)={just=right cellwidth=0.45in};
 		%end;
 		%else %do;
-			dummyg = "";
-			dummyh = "";
-			total = catx(" ", &nt, cats("(",strip(put(divide(&nt,&n_enrolled)*100,6.1)),")"));
+			column label g_n h_n t_n %if &pvalue = 1 %then pval;;
+			define label / display " " style(column)={just=left cellwidth=3.2in asis=on};
+			define g_n / display %if &pvalue = 1 %then "DummyG~(N=&n_g)"; %else "DummyG~(N=&n_g)~n (%)";
+				style(header)={just=right} style(column)={just=right cellwidth=1.5in asis=on};
+			define h_n / display %if &pvalue = 1 %then "DummyH~(N=&n_h)"; %else "DummyH~(N=&n_h)~n (%)";
+				style(header)={just=right} style(column)={just=right cellwidth=1.5in asis=on};
+			define t_n / display %if &pvalue = 1 %then "Total~(N=&total_n)"; %else "Total~(N=&total_n)~n (%)";
+				style(header)={just=right} style(column)={just=right cellwidth=1.5in asis=on};
+			%if &pvalue = 1 %then %do;
+				define pval / display "p-value" style(header)={just=right} style(column)={just=right cellwidth=1in};
+			%end;
 		%end;
 	run;
 
-	proc append base=t1_rows data=_row force; run;
-%mend add_row;
-proc datasets lib=work nolist; delete t1_rows; quit;
+	ods rtf close;
+	title;
+	footnote;
+%mend print_table;
 
-
-/*----------------------------------------------------
-Building rows in the order they will print
-Important: The order the macros are called determines the order
-rows appear in the final report. 
-	basis=enr	= %s calculated using all enrolled subjects
-					as denominator.
-	headerfl
-				1 = Category header row
-				0 = Data row
-------------------------------------------------------*/
-%add_row(label=Patients Enrolled, 			where=%str(1=1), basis=enr);
-%add_row(label=Screening Failures, 			where=%str(PATIENT_ENROLLED_STATUS=1), basis=enr);
-%add_row(label=Randomized Subjects, 		where=%str(PATIENT_ENROLLED_STATUS=2), basis=rand);
-%add_row(label=Completed Study, 			where=%str(RANDOMIZED_STATUS=1), basis=rand);
-%add_row(label=%str(	Ongoing), 			where=%str(RANDOMIZED_STATUS=3), basis=rand);
-%add_row(label=Discontinued Study, 		where=%str(RANDOMIZED_STATUS=2), basis=rand);
-%add_row(label=Reason for Discontinuation, 	where=%str(0), basis=rand, headerfl=1);
-
-%add_row(label=%str(	Adverse Event), 		where=%str(DISCONT_REASON=1), basis=rand);
-%add_row(label=%str(	Death), 				where=%str(DISCONT_REASON=2), basis=rand);
-%add_row(label=%str(	Lack of Efficacy), 		where=%str(DISCONT_REASON=3), basis=rand);
-%add_row(label=%str(	Lost to Follow-up), 	where=%str(DISCONT_REASON=4), basis=rand);
-%add_row(label=%str(	Withdrawal by subject), where=%str(DISCONT_REASON=5), basis=rand);
-%add_row(label=%str(	Physician Decision), 	where=%str(DISCONT_REASON=6), basis=rand);
-%add_row(label=%str(	Protocol Deviation), 	where=%str(DISCONT_REASON=7), basis=rand);
-%add_row(label=%str(	Non-compliance with Study Drug), where=%str(DISCONT_REASON=8), basis=rand);
-%add_row(label=%str(	Pregnancy), 			where=%str(DISCONT_REASON=9), basis=rand);
-%add_row(label=%str(	Study Terminated by Sponsor), where=%str(DISCONT_REASON=10), basis=rand);
-%add_row(label=%str(	Other), 				where=%str(DISCONT_REASON=11), basis=rand);
-
-data t1_rows;
-	set t1_rows;
-	if headerfl = 1 then do;
-		dummyg="";
-		dummyh="";
-		total="";
-	end;
-run;
-
-/*----------------------------------------------------
-Title/footnotes/rtf output
-----------------------------------------------------*/
-title1 j=l "^S={fontstyle=roman fontweight=medium}Disposition of subject";
-title2 j=l "^S={fontstyle=roman fontweight=medium}Table 1 - Disposition of Subjects - all enrolled subjects";
-footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Percentages for Screening Failures uses total enrolled as denominator.";
-footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Percentages for Randomized Subjects and below use each arm's own randomized N for that treatment arm.";
-
-ods rtf file="&output./table1_disposition.rtf" style=journal bodytitle;
-
-/*----------------------------------------------------
-PROC REPORT
-
-Reads the custom row dataset and renders the final
-RTF table.
-All summary calculations have already been performed,
-therefore PROC REPORT serves purely as a formatting
-and display layer.
-----------------------------------------------------*/
-proc report data=t1_rows nowd split="~"
-	style(header)={fontstyle=roman fontweight=medium};
-	column label dummyg dummyh total headerfl;
-	define label 	/display "" 			style(column)={just=left cellwidth=3in asis=on};
-	define dummyg 	/display "DummyG~N (%)" style(column)={just=center cellwidth=1.4in};
-	define dummyh 	/display "DummyH~N (%)" style(column)={just=center cellwidth=1.4in};
-	define total 	/display "Total~N (%)" 	style(column)={just=center cellwidth=1.4in};
-	define headerfl / noprint;
-
-	compute label;
-		if headerfl = 1 then call define(_col_,  "style",  "style={fontweight=light}");
-	endcomp;
-run;
-
-ods rtf close;
-title;
-footnote;
-
-
-
-
-
-
-
-
-/*------------------- Table 2 OUTPUT -----------------
-			Demographics - all randomized subjects
-Table 2 - Demographics / Baseline Characteristics for all randomized subjects
-(PATIENT_ENROLLED_STATUS = 2) univariate descriptive demographic characteristics
-including p-values at the end of each characteristic. 
-
-Includes:
-	- Continuous variables (Age)
-	- Categorical variables (Sex, Race, Ethnicity)
-	- Statistical comparison p-values
-
-P-value: for continuous variables, t-test will be applied with an alpha threshold of 0.05; 
-for categorical variables, Fisher's exact test will be applied because the cell counts are small.
------------------------------------------------------*/
-proc sql noprint;
-	select coalesce(sum(trtcd="DummyG"),0), 
-		   coalesce(sum(trtcd="DummyH"),0), 
-		   count(*) 
-		into :n_dummyg trimmed, :n_dummyh trimmed, :n_randtot trimmed
-	from db.random_sub;
+/*Start with no row datasets, so that rerunning does not duplicate rows*/
+proc datasets lib=work nolist nowarn;
+	delete t1_rows t2_rows t3_rows t4_rows;
 quit;
 
-proc datasets lib=work nolist; delete t2_rows; quit;
 
 
-/*------------ add2_row Macro---------------
-add2_row: one row = one WHERE statement condition. 
-Count-based rows, n(%) by arm, denominator = each arm's own N. 
-This is not an event count, this only works because random_sub
-has no duplicate USUBJID. 
-Using the subset data, random_sub, instead of dispo_demo_dv*/	
-%macro add2_row(label=, where=, headerfl=0);
+/*------------------- Table 14.1.1 -------------------
+			Subject disposition
+All enrolled subjects. Dataset: dispo_demo_dv
+-----------------------------------------------------*/
+/*add1_row: counts the subjects that meet the WHERE condition.
+	basis=enr	= % of enrolled subjects, shown in the total column only
+	basis=rand	= % of randomized subjects in each column
+	skipzero=1	= leave the row out when no subject meets the condition*/
+%macro add1_row(label=, where=, basis=rand, indent=0, skipzero=0);
+	proc sql noprint;
+		select coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0), count(*)
+			into :ng trimmed, :nh trimmed, :nt trimmed
+		from db.dispo_demo_dv
+		where %unquote(&where);
+	quit;
+
+	%if &skipzero = 1 and &nt = 0 %then %return;
+
+	data _row;
+		%row_vars
+		label = "&label";
+		indent = &indent;
+		%if &basis = rand %then %do;
+			%npct(out=g_n, n=&ng, denom=&n_g)
+			%npct(out=h_n, n=&nh, denom=&n_h)
+			%npct(out=t_n, n=&nt, denom=&n_t)
+		%end;
+		%else %do;
+			%npct(out=t_n, n=&nt, denom=&n_enrolled)
+		%end;
+	run;
+	proc append base=t1_rows data=_row force; run;
+%mend add1_row;
+
+/*The order of the macro calls is the order of the rows in the table*/
+%add1_row(label=Enrolled, 				where=%str(1=1), basis=enr);
+%add1_row(label=Screening failure, 		where=%str(PATIENT_ENROLLED_STATUS=1), basis=enr);
+%add_label(ds=t1_rows);
+%add1_row(label=Randomized, 			where=%str(PATIENT_ENROLLED_STATUS=2));
+%add1_row(label=Completed study, 		where=%str(RANDOMIZED_STATUS=1), indent=1);
+%add1_row(label=Ongoing, 				where=%str(RANDOMIZED_STATUS=3), indent=1);
+%add1_row(label=Discontinued study, 	where=%str(RANDOMIZED_STATUS=2), indent=1);
+/*Reasons for discontinuation: only the reasons that occurred are shown*/
+%add1_row(label=Adverse event, 					where=%str(DISCONT_REASON=1), indent=2, skipzero=1);
+%add1_row(label=Death, 							where=%str(DISCONT_REASON=2), indent=2, skipzero=1);
+%add1_row(label=Lack of efficacy, 				where=%str(DISCONT_REASON=3), indent=2, skipzero=1);
+%add1_row(label=Lost to follow-up, 				where=%str(DISCONT_REASON=4), indent=2, skipzero=1);
+%add1_row(label=Withdrawal by subject, 			where=%str(DISCONT_REASON=5), indent=2, skipzero=1);
+%add1_row(label=Physician decision, 			where=%str(DISCONT_REASON=6), indent=2, skipzero=1);
+%add1_row(label=Protocol deviation, 			where=%str(DISCONT_REASON=7), indent=2, skipzero=1);
+%add1_row(label=Non-compliance with study drug, where=%str(DISCONT_REASON=8), indent=2, skipzero=1);
+%add1_row(label=Pregnancy, 						where=%str(DISCONT_REASON=9), indent=2, skipzero=1);
+%add1_row(label=Study terminated by sponsor, 	where=%str(DISCONT_REASON=10), indent=2, skipzero=1);
+%add1_row(label=Other, 							where=%str(DISCONT_REASON=11), indent=2, skipzero=1);
+
+%finish(ds=t1_rows);
+
+%titles(num=14.1.1, title=Subject Disposition, pop=All Enrolled Subjects);
+footnote1 j=l "&txt.n = number of subjects.";
+footnote2 j=l "&txt.Enrolled and screening failure: percentages are based on all enrolled subjects (&n_enrolled).";
+footnote3 j=l "&txt.All other rows: percentages are based on randomized subjects (&n_g, &n_h and &n_t).";
+footnote4 j=l "&txt.Only the reasons for discontinuation that occurred are shown.";
+footnote5 j=l "&txt.Source: dispo_demo_dv   Program: 02_tables.sas   Run: &rundt";
+%print_table(ds=t1_rows, file=table1_disposition.rtf, total_n=&n_enrolled);
+
+
+
+/*------------------- Table 14.1.2 -------------------
+			Demographics
+Randomized subjects. Dataset: random_sub (one record per subject)
+
+P-values: two-sample t-test for age. Fisher's exact test for the
+categorical variables, because the cell counts are small.
+-----------------------------------------------------*/
+/*add2_row: number of subjects that meet the WHERE condition*/
+%macro add2_row(label=, where=, indent=1);
 	proc sql noprint;
 		select coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0), count(*)
 			into :ng trimmed, :nh trimmed, :nt trimmed
@@ -227,76 +267,72 @@ Using the subset data, random_sub, instead of dispo_demo_dv*/
 	quit;
 
 	data _row;
-		length label $50 dummyg dummyh total $20;
+		%row_vars
 		label = "&label";
-		headerfl = &headerfl;
-		dummyg = catx(" ", &ng, cats("(",strip(put(divide(&ng,&n_dummyg)*100,6.1)),")"));
-		dummyh = catx(" ", &nh, cats("(",strip(put(divide(&nh,&n_dummyh)*100,6.1)),")"));
-		total = catx(" ", &nt, cats("(",strip(put(divide(&nt,&n_randtot)*100,6.1)),")"));
+		indent = &indent;
+		%npct(out=g_n, n=&ng, denom=&n_g)
+		%npct(out=h_n, n=&nh, denom=&n_h)
+		%npct(out=t_n, n=&nt, denom=&n_t)
 	run;
-
 	proc append base=t2_rows data=_row force; run;
 %mend add2_row;
 
-proc datasets lib=work nolist; delete t2_rows; quit;
+/*add_num_row: summary statistics for a numeric variable.
+	stat = N, MEANSD, MEDIAN or MINMAX*/
+%macro add_num_row(label=, stat=, var=);
+	%local expr;
+	%if &stat = N %then %let expr = put(n(&var), 8.);
+	%else %if &stat = MEANSD %then
+		%let expr = catx(" ", put(mean(&var), 8.1), cats("(", put(std(&var), 8.2), ")"));
+	%else %if &stat = MEDIAN %then %let expr = put(median(&var), 8.1);
+	%else %if &stat = MINMAX %then
+		%let expr = catx(", ", put(min(&var), 8.), put(max(&var), 8.));
 
-/*----------------------------------------------------
-Continuous Variable Row Builder
-
-Creates summary statistic rows. The statistic to calculate
-is passed as a macro parameter, allowing reuse for any
-numeric variable.
-----------------------------------------------------*/
-%macro add_num_row(label=, stat=, var=, fmt=8.1);
 	proc sql noprint;
-	*Dynamically execute requested statistic. Ex: mean(AGE);
-		select put(&stat(&var),&fmt.) into :vg trimmed from db.random_sub where trtcd="DummyG";
-		select put(&stat(&var),&fmt.) into :vh trimmed from db.random_sub where trtcd="DummyH";
-		select put(&stat(&var),&fmt.) into :vt trimmed from db.random_sub;
+		select &expr into :vg trimmed from db.random_sub where trtcd="DummyG";
+		select &expr into :vh trimmed from db.random_sub where trtcd="DummyH";
+		select &expr into :vt trimmed from db.random_sub;
 	quit;
+
 	data _row;
-		length label $50 dummyg dummyh total $20;
-		label = "&label"; dummyg = "&vg"; dummyh = "&vh"; total = "&vt"; headerfl = 0;
+		%row_vars
+		label = "&label";
+		indent = 1;
+		g_n = strip("&vg");
+		h_n = strip("&vh");
+		t_n = strip("&vt");
 	run;
 	proc append base=t2_rows data=_row force; run;
 %mend add_num_row;
 
-/*----------------------------------------------------
-Statistical Testing: 
-Continuous Variables: Two-sample t-test
-Categorical Variables: Fisher's Exact Test. Due to small sample
-						size therefore Fisher's test is 
-						preferred to chi-square due to sparse 
-						cell counts.
-----------------------------------------------------*/
-%macro add_pval_row(label=, pval=);
-	data _row;
-		length label $50 dummyg dummyh total $20;
-		label = "&label"; dummyg = ""; dummyh = ""; total = "&pval"; headerfl = 0;
-	run;
-	proc append base=t2_rows data=_row force; run;
-%mend add_pval_row;
+/*fisher: p-value from Fisher's exact test, saved in the macro variable OUT.
+The test cannot be run when all subjects are in one category, so NR is
+reported in that case*/
+%macro fisher(var=, out=);
+	%global &out;
+	%local ncat;
+	%let &out = NR;
+	proc sql noprint;
+		select count(distinct &var) into :ncat trimmed from db.random_sub;
+	quit;
 
-*adding blank rows;
-%macro add_blank_row;
-	data _row;
-		length label $50 dummyg dummyh total $20;
-		label = " "; dummyg = ""; dummyh = ""; total = ""; headerfl = 0;
-	run;
-	proc append base=t2_rows data=_row force; run;
-%mend add_blank_row;
+	%if &ncat > 1 %then %do;
+		ods output fishersexact=_fisher;
+		proc freq data=db.random_sub;
+			tables trtcd*&var / fisher;
+		run;
+		ods output close;
 
-/*-----------Building rows in the order they will print*/
-/*Age*/
-%add2_row(label=%str(Age [years]), 	where=%str(0), headerfl=1);
-%add_num_row(label=%str(	n), 		stat=n,  var=AGE, fmt=8.0);
-%add_num_row(label=%str(	Missing), 	stat=nmiss, var=AGE, fmt=8.0);
-%add_num_row(label=%str(	Mean), 		stat=mean, var=AGE, fmt=8.1);
-%add_num_row(label=%str(	SD), 		stat=std, var=AGE, fmt=8.2);
-%add_num_row(label=%str(	Min), 		stat=min, var=AGE, fmt=8.0);
-%add_num_row(label=%str(	Median), 	stat=median, var=AGE, fmt=8.1);
-%add_num_row(label=%str(	Max), 		stat=max, var=AGE, fmt=8.0);
+		proc sql noprint;
+			select put(nvalue1, pvalue6.4) into :&out trimmed
+			from _fisher
+			where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
+		quit;
+		%let &out = &&&out..^{super b};
+	%end;
+%mend fisher;
 
+/*T-test for age*/
 ods output ttests=age_ttest;
 proc ttest data=db.random_sub;
 	class trtcd;
@@ -309,275 +345,124 @@ proc sql noprint;
 	from age_ttest where method="Pooled";
 quit;
 
-%add_pval_row(label=%nrstr(p-value^{super 1}), pval=&age_pval);
-%add_blank_row;
+%fisher(var=SEX, out=sex_pval);
+%fisher(var=RACE, out=race_pval);
+%fisher(var=ETHNIC, out=ethnic_pval);
 
-/*Gender*/
-%add2_row(label=%str(Gender N [%]), where=%str(0), headerfl=1);
-%add2_row(label=%str(	Male), 		where=%str(SEX="M"));
-%add2_row(label=%str(	Female),	where=%str(SEX="F"));
+/*Rows, in the order they will print*/
+%add_label(ds=t2_rows, label=Age (years), pval=&age_pval.^{super a});
+%add_num_row(label=n, 					stat=N, var=AGE);
+%add_num_row(label=Mean (SD), 			stat=MEANSD, var=AGE);
+%add_num_row(label=Median, 				stat=MEDIAN, var=AGE);
+%add_num_row(label=%str(Min, Max), 		stat=MINMAX, var=AGE);
+%add_label(ds=t2_rows);
+%add_label(ds=t2_rows, label=Sex, pval=&sex_pval);
+%add2_row(label=Male, 					where=%str(SEX="M"));
+%add2_row(label=Female, 				where=%str(SEX="F"));
+%add_label(ds=t2_rows);
+/*Race categories reflect the values in the data*/
+%add_label(ds=t2_rows, label=Race, pval=&race_pval);
+%add2_row(label=White, 					where=%str(RACE="WHITE"));
+%add2_row(label=Asian, 					where=%str(RACE="ASIAN"));
+%add2_row(label=Multiple, 				where=%str(RACE="MULTIPLE"));
+%add_label(ds=t2_rows);
+%add_label(ds=t2_rows, label=Ethnicity, pval=&ethnic_pval);
+%add2_row(label=Hispanic or Latino, 	where=%str(ETHNIC="HISPANIC OR LATINO"));
+%add2_row(label=Not Hispanic or Latino, where=%str(ETHNIC="NOT HISPANIC OR LATINO"));
 
-ods output fishersexact=sex_fisher;
-proc freq data=db.random_sub;
-	tables trtcd*SEX / fisher;
-run;
-ods output close;
+/*Width 10 fits the longest text after the first number: ".8 (12.19)"*/
+%finish(ds=t2_rows, width=10);
 
-/*uncomment to verify again Fisher's exact output
-proc print data=sex_fisher; run;*/
+%titles(num=14.1.2, title=Demographics, pop=Randomized Subjects);
+footnote1 j=l "&txt.SD = standard deviation; NR = not reported, because all subjects are in a single category.";
+footnote2 j=l "&txt.Sex, race and ethnicity are shown as number of subjects and percentage of N.";
+footnote3 j=l "&txt.a Two-sample t-test (pooled variances).  b Fisher's exact test.";
+footnote4 j=l "&txt.Source: random_sub   Program: 02_tables.sas   Run: &rundt";
+%print_table(ds=t2_rows, file=table2_demo.rtf, pvalue=1);
 
-proc sql noprint;
-	select put(nvalue1, pvalue6.4) into :sex_pval trimmed
-	from sex_fisher
-	where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
-quit;
-%add_pval_row(label=%nrstr(p-value^{super 2}), pval=&sex_pval);
-%add_blank_row;
 
-/*Race
-Race categories reflect RACE values in the data (verified using PROC FREQ).
-This does not use a generic list of race values*/
-%add2_row(label=%str(Race N [%]), 	where=%str(0), headerfl=1);
-%add2_row(label=%str(	White), where=%str(RACE="WHITE"));
-%add2_row(label=%str(	Asian), where=%str(RACE="ASIAN"));
-%add2_row(label=%str(	Multiple), where=%str(RACE="MULTIPLE"));
 
-ods output fishersexact=race_fisher;
-proc freq data=db.random_sub;
-	tables trtcd*RACE / fisher;
-run;
-ods output close;
-
-/*uncomment to verify again Fisher's exact output
-proc print data=race_fisher; run;*/
-
-proc sql noprint;
-	select put(nvalue1, pvalue6.4) into :race_pval trimmed
-	from race_fisher
-	where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
-quit;
-
-%add_pval_row(label=%nrstr(p-value^{super 2}), pval=&race_pval);
-%add_blank_row;
-
-/*Ethnicity:
-Fisher's Exact Test cannot be computed when all subjects belong
-to a single category. EX: 100% Hispanic
-When no variability exists, report "NR" rather than attempting statistical testing.*/
-%add2_row(label=%str(Ethnicity N [%]), 			where=%str(0), headerfl=1);
-%add2_row(label=%str(	Hispanic or Latino), 	where=%str(ETHNIC="HISPANIC OR LATINO"));
-%add2_row(label=%str(	Not Hispanic or Latino),where=%str(ETHNIC="NOT HISPANIC OR LATINO"));
-
-*first checking whether Fisher's can be calculated.;
-proc sql noprint;
-	select sum(upcase(ETHNIC)="HISPANIC OR LATINO"),
-		   sum(upcase(ETHNIC)="NOT HISPANIC OR LATINO") 
-		   into :n_hispanic trimmed, :n_nonhisp trimmed
-		from db.random_sub;
-quit;
-
-%if &n_hispanic = 0 or &n_nonhisp = 0 %then %do;
-	%let ethnic_pval = NR; /*not computable-no variation in one category*/
-%end;
-%else %do;
-
-	ods output fishersexact=ethnic_fisher;
-	proc freq data=db.random_sub;
-		tables trtcd*ETHNIC / fisher;
-	run;
-	ods output close; 
-
-	/*uncomment to verify again Fisher's exact output
-	proc print data=ethnic_fisher; run;*/
+/*------------------ Table 14.3.1.1 ------------------
+			Overview of adverse events
+Randomized subjects. Dataset: ae_random_sub_dv (one record per event)
+-----------------------------------------------------*/
+/*add3_row: for the events that meet the WHERE condition
+	n = number of subjects. A subject counts once, however many events they had
+	E = number of events*/
+%macro add3_row(label=, where=, indent=0);
 	proc sql noprint;
-		select put(nvalue1, pvalue6.4)
-			into :ethnic_pval trimmed
-		from ethnic_fisher
-		where name1 in ("XPR2_P", "_XPR2_P_") or label1 contains "Two-sided";
-	quit;
-%end;
-
-%add_pval_row(label=%nrstr(p-value^{super 2}), pval=&ethnic_pval);
-%add_blank_row;
-
-/*Header*/
-data t2_rows; set t2_rows;
-	if headerfl = 1 then do; dummyg = ""; dummyh = ""; total = ""; end;
-run;
-
-
-
-/*-----------Title/footnotes/rtf output*/
-title1 j=l "^S={fontstyle=roman fontweight=medium}Demographics";
-title2 j=l "^S={fontstyle=roman fontweight=medium}Table 2 - Demographics - all randomized subjects";
-footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}1 p-value was calculated from t-test.";
-footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}2 p-value was calculated from Fisher's exact test for homogeneity.";
-footnote3 j=l height=8pt "^S={fontstyle=roman fontweight=medium}NR = Not reported; all subjects fall in a single category.";
-
-ods rtf file="&output./table2_demo.rtf" style=journal bodytitle;
-proc report data=t2_rows nowd split="~"
-	style(header)={fontstyle=roman fontweight=medium};
-	column label dummyg dummyh total headerfl;
-	define label 	/display "" 			style(column)={just=left cellwidth=3in asis=on};
-	define dummyg 	/display "DummyG~N (%)" style(column)={just=center cellwidth=1.4in};
-	define dummyh 	/display "DummyH~N (%)" style(column)={just=center cellwidth=1.4in};
-	define total 	/display "Total~N (%)" 	style(column)={just=center cellwidth=1.4in};
-	define headerfl / noprint;
-
-	compute label;
-		if headerfl = 1 then call define(_col_,  "style",  "style={fontweight=light}");
-	endcomp;
-run;
-
-ods rtf close;
-title;
-footnote;
-
-
-
-
-
-
-/*------------------- Table 3 ------------------
-Adverse Event 
-Table 3 - Overview of adverse events -  all randomized subjects
-This table will include number of patients and number of events 
-(one patient could have multiple events).
-
-SAMPLE: randomized sample (PATIENT_ENROLLED_STATUS = 2)
-Dataset name: ae_random_sub_dv
-------------------------------------------------*/
-
-options nodate nonumber orientation=portrait;
-ods escapechar="^";
-
-proc sql noprint;
-	select coalesce(sum(trtcd="DummyG"),0), 
-		   coalesce(sum(trtcd="DummyH"),0), 
-		   count(*) 
-		into :n_dummyg trimmed, :n_dummyh trimmed, :n_randtot trimmed
-	from db.random_sub;
-quit;
-
-proc datasets lib=work nolist; delete t3_rows; quit;
-
-
-/*----------------------------------------------------
-AE Row Builder
-Patient Counts (N): Count unique USUBJID values
-Event Counts (E): Count total AE records
-----------------------------------------------------*/
-%macro add3_row(label=, where=, headerfl=0);
-	proc sql noprint;
-	*Count unique patients-A subject can only contribute once to N regardless
-of how many events they experienced;
 		select count(distinct case when trtcd="DummyG" then USUBJID end),
 			   count(distinct case when trtcd="DummyH" then USUBJID end),
 			   count(distinct USUBJID),
-			   coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0), 
-			  /*Count total event records*/
+			   coalesce(sum(trtcd="DummyG"),0), coalesce(sum(trtcd="DummyH"),0),
 			   count(*)
-			   into :ng trimmed, :nh trimmed, :nt trimmed, :eg trimmed, :eh trimmed, :et trimmed
+			into :ng trimmed, :nh trimmed, :nt trimmed, :eg trimmed, :eh trimmed, :et trimmed
 		from db.ae_random_sub_dv
 		where %unquote(&where);
 	quit;
 
 	data _row;
-		length label $100 dummyg dummyh total $40;
+		%row_vars
 		label = "&label";
-		headerfl = &headerfl;
-		dummyg = catx(" ", &ng, cats("(",strip(put(divide(&ng,&n_dummyg)*100,6.1)),")"), &eg);
-		dummyh = catx(" ", &nh, cats("(",strip(put(divide(&nh,&n_dummyh)*100,6.1)),")"), &eh);
-		total = catx(" ", &nt, cats("(",strip(put(divide(&nt,&n_randtot)*100,6.1)),")"), &et);
+		indent = &indent;
+		%npct(out=g_n, n=&ng, denom=&n_g)
+		%npct(out=h_n, n=&nh, denom=&n_h)
+		%npct(out=t_n, n=&nt, denom=&n_t)
+		g_e = "&eg";
+		h_e = "&eh";
+		t_e = "&et";
 	run;
 	proc append base=t3_rows data=_row force; run;
 %mend add3_row;
 
-/*-----------Building rows in the order they will print
-AESDTH is expected to show 0 across all the columns. This was verified using PROC FREQ*/
-%add3_row(label=Total, 			where=%str(not missing(AETERM)));
-%add3_row(label=Treatment emergent AE,					 where=%str(TX_AE=1));
-%add3_row(label=Serious AE, 							 where=%str(TX_AE=1 and AESER = "Y"));
-%add3_row(label=Non-Serious AE, 						 where=%str(TX_AE=1 and AESER = "N"));
-%add3_row(label=AEs leading to death, 					 where=%str(TX_AE=1 and AESDTH = "Y"));
-%add3_row(label=AEs leading to withdrawal of study drug, where=%str(TX_AE=1 and AEACN = "DRUG WITHDRAWN"));
-/*Not treatment emergent: shown so that serious AEs starting in follow-up are still reported*/
-%add3_row(label=Serious AE after treatment period, 		 where=%str(TX_AE=3 and AESER = "Y"));
-/*Partial start dates: shown so that events left out of the treatment emergent count are visible*/
-%add3_row(label=AE with unconfirmed timing, 			 where=%str(TX_AE=2));
+%add3_row(label=Any AE, 						where=%str(not missing(AETERM)));
+%add_label(ds=t3_rows);
+%add3_row(label=Any TEAE, 						where=%str(TX_AE=1));
+%add3_row(label=Related to study drug, 			where=%str(TX_AE=1 and AEREL="Y"), indent=1);
+%add3_row(label=Grade 2 or higher, 				where=%str(TX_AE=1 and input(AETOXGR, 8.) >= 2), indent=1);
+%add3_row(label=Serious, 						where=%str(TX_AE=1 and AESER="Y"), indent=1);
+%add3_row(label=Leading to drug withdrawal, 	where=%str(TX_AE=1 and AEACN="DRUG WITHDRAWN"), indent=1);
+%add3_row(label=Leading to death, 				where=%str(TX_AE=1 and AESDTH="Y"), indent=1);
+%add_label(ds=t3_rows);
+/*Shown so that these events stay visible although they are not TEAEs*/
+%add_label(ds=t3_rows, label=Not counted as TEAEs);
+%add3_row(label=%str(Serious, after treatment period), 	where=%str(TX_AE=3 and AESER="Y"), indent=1);
+%add3_row(label=Unconfirmed timing, 			where=%str(TX_AE=2), indent=1);
 
+%finish(ds=t3_rows);
 
-/*-----------Title/footnotes/rtf output*/
-title1 j=l "^S={fontstyle=roman fontweight=medium}Adverse Events";
-title2 j=l "^S={fontstyle=roman fontweight=medium}Table 3 - Overview of adverse events - all randomized subjects";
-footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}N: number of patients.";
-footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}E: number of events.";
-footnote3 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE: adverse event.";
-footnote4 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Treatment emergent AE: started on or after the first dose and during the treatment period.";
-footnote5 j=l height=8pt "^S={fontstyle=roman fontweight=medium}All rows except Total, Serious AE after treatment period and AE with unconfirmed timing count treatment emergent AEs only.";
-footnote6 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE with unconfirmed timing: start date is partial and does not show whether the event was treatment emergent.";
-
-ods rtf file="&output./table3_adverse_event.rtf" style=journal bodytitle;
-proc report data=t3_rows nowd split="~"
-	style(header)={fontstyle=roman fontweight=medium};
-	column label dummyg dummyh total headerfl;
-	define label 	/display "" 			  style(column)={just=left cellwidth=3in asis=on};
-	define dummyg 	/display "DummyG~N (%) E" style(column)={just=center cellwidth=1.4in};
-	define dummyh 	/display "DummyH~N (%) E" style(column)={just=center cellwidth=1.4in};
-	define total 	/display "Total~N (%) E"  style(column)={just=center cellwidth=1.4in};
-	define headerfl / noprint;
-
-	compute label;
-    if headerfl=1 then
-        call define(_col_,'style','style={fontweight=bold}');
-endcomp;
-run;
-
-ods rtf close;
-title;
-footnote;
+%titles(num=14.3.1.1, title=Overview of Treatment-Emergent Adverse Events, pop=Randomized Subjects);
+footnote1 j=l "&txt.n = number of subjects; E = number of events. Percentages are based on N.";
+footnote2 j=l "&txt.AE = adverse event. TEAE = treatment-emergent AE: started on or after the first dose, during the treatment period.";
+footnote3 j=l "&txt.Unconfirmed timing: the start date is partial and does not show whether the AE was treatment-emergent.";
+footnote4 j=l "&txt.Source: ae_random_sub_dv   Program: 02_tables.sas   Run: &rundt";
+%print_table(ds=t3_rows, file=table3_adverse_event.rtf, events=1);
 
 
 
+/*------------------ Table 14.3.1.2 ------------------
+			Treatment-emergent adverse events by SOC and PT
+Randomized subjects. Dataset: ae_random_excl (TX_AE = 1 only)
 
-
-
-/*------------------- Table 4 ------------------
-Table 4 - Treatment emergent adverse events by SOC and PT - all randomized subjects
-
-Treatment-Emergent Adverse Events:
-Level 0 - Overall Summary
+Level 0 - Overall
 Level 1 - System Organ Class (SOC)
 Level 2 - Preferred Term (PT)
-
-SAMPLE: ALL randomized sample (PATIENT_ENROLLED_STATUS = 2) who have adverse events
-(TX_AE = 1).
-Dataset name: ae_random_excl
-------------------------------------------------*/
-
-/*----------------------------------------------------
-Generic AE Summarization Macro
-	level 0 - overall
-	level 1 - SOC only
-	level 2 - SOC + PT
-Using a LEVEL parameter allows a single macro to
-generate all aggregation levels needed for the final table.
-------------------------------------------------*/	
+-----------------------------------------------------*/
+/*ae_sum: one macro creates the counts for all three levels*/
 %macro ae_sum(outds=, level=);
 	proc sql;
 		create table &outds as
-		select 
+		select
 			%if &level >= 1 %then %do; AESOC, %end;
 			%if &level = 2 %then %do; AEDECOD, %end;
 			count(distinct case when trtcd="DummyG" then USUBJID end) as ng,
 			count(distinct case when trtcd="DummyH" then USUBJID end) as nh,
 			count(distinct USUBJID) as nt,
-			coalesce(sum(trtcd="DummyG"),0) as eg, 
-			coalesce(sum(trtcd="DummyH"),0) as eh, 
+			coalesce(sum(trtcd="DummyG"),0) as eg,
+			coalesce(sum(trtcd="DummyH"),0) as eh,
 			count(*) as et
 		from db.ae_random_excl
-		%if &level=2 %then %do;
-			/*Lowest reporting level*/
+		%if &level = 2 %then %do;
 			group by AESOC, AEDECOD
 		%end;
 		%else %if &level = 1 %then %do;
@@ -589,86 +474,60 @@ generate all aggregation levels needed for the final table.
 	data &outds;
 		length AESOC $200 AEDECOD $200;
 		set &outds;
-		%if &level = 0 %then %do; 
-			AESOC=""; 
-			AEDECOD=""; 
+		%if &level = 0 %then %do;
+			AESOC = "";
+			AEDECOD = "";
 		%end;
 		%else %if &level = 1 %then %do;
-			AEDECOD=""; 
+			AEDECOD = "";
 		%end;
 		level = &level;
 	run;
 %mend ae_sum;
 %ae_sum(outds=t4_overall, 		level=0);
 %ae_sum(outds=t4_soc_summary, 	level=1);
-%ae_sum(outds=t4_pt_summary,	level=2);
-/*QC*/
-/*proc contents data=t4_soc_summary varnum; run;
-proc contents data=t4_pt_summary varnum; run;*/
+%ae_sum(outds=t4_pt_summary, 	level=2);
 
-
-/*------stack all three outputs created in the previous step,
-then sort each by SOC (AESOC) - level 1 (SOC) sort before level 2 (PT) .*/
+/*Stack the three levels*/
 data t4_all;
 	set t4_overall t4_soc_summary t4_pt_summary;
 run;
 
-proc sort data=t4_all;
-	by  AESOC level AEDECOD;
-run;
+/*Sort by the number of subjects, most common first: SOCs by their total, then
+PTs within each SOC. Ties are alphabetical. The overall row has no SOC, so it
+is given a high value to stay on top*/
+proc sql;
+	create table t4_sorted as
+	select a.*, coalesce(b.nt, 9999) as soc_n
+	from t4_all as a
+	left join t4_soc_summary as b
+	on a.AESOC = b.AESOC
+	order by soc_n desc, a.AESOC, a.level, a.nt desc, a.AEDECOD;
+quit;
 
 data t4_rows;
-	set t4_all;
-	length label $200 dummyg dummyh total $30;
+	%row_vars
+	set t4_sorted;
 
-	if level = 0 then do;
-		label = "Number of subjects with at least one treatment emergent AE";
-		headerfl = 1;
-	end;
-	else if level = 1 then do;
-		label = strip(AESOC);
-		headerfl = 1;
-	end;
-	else do;
-		label =  "		" || strip(AEDECOD);
-		headerfl = 0;
-	end;
+	if level = 0 then label = "Any TEAE";
+	else if level = 1 then label = AESOC;
+	else label = AEDECOD;
+	indent = (level = 2);
 
-	dummyg = catx(" ", ng, cats("(",strip(put(divide(ng,&n_dummyg)*100,6.1)),")"), eg);
-	dummyh = catx(" ", nh, cats("(",strip(put(divide(nh,&n_dummyh)*100,6.1)),")"), eh);
-	total = catx(" ", nt, cats("(",strip(put(divide(nt,&n_randtot)*100,6.1)),")"), et);
-	keep label dummyg dummyh total headerfl;
-run;
-/*QC: Should = 30 - matches T3 treatment emergent AE event count*/
-/*proc print data=t4_rows; run;
-proc sql;
-	select sum(et) as total_E from t4_all where level=1;
-quit;*/
-
-
-/*-----------Title/footnotes/rtf output*/
-title1 j=l "^S={fontstyle=roman fontweight=medium}Adverse Events";
-title2 j=l "^S={fontstyle=roman fontweight=medium}Table 4 - Treatment emergent adverse events by SOC and PT - all randomized subjects";
-footnote1 j=l height=8pt "^S={fontstyle=roman fontweight=medium}N: number of patients.";
-footnote2 j=l height=8pt "^S={fontstyle=roman fontweight=medium}E: number of events.";
-footnote3 j=l height=8pt "^S={fontstyle=roman fontweight=medium}AE: adverse events.";
-footnote4 j=l height=8pt "^S={fontstyle=roman fontweight=medium}Treatment emergent AE: started on or after the first dose and during the treatment period.";
-
-ods rtf file="&output./table4_adverse_event_SOC.rtf" style=journal bodytitle;
-proc report data=t4_rows nowd split="~"
-	style(header)={fontstyle=roman fontweight=medium};
-	column label dummyg dummyh total headerfl;
-	define label 	/display "" 			  style(column)={just=left cellwidth=3in asis=on};
-	define dummyg 	/display "DummyG~N (%) E" style(column)={just=center cellwidth=1.4in};
-	define dummyh 	/display "DummyH~N (%) E" style(column)={just=center cellwidth=1.4in};
-	define total 	/display "Total~N (%) E"  style(column)={just=center cellwidth=1.4in};
-	define headerfl / noprint;
-
-	compute label;
-    if headerfl=1 then call define(_col_,'style','style={fontweight=bold}');
-endcomp;
+	%npct(out=g_n, n=ng, denom=&n_g)
+	%npct(out=h_n, n=nh, denom=&n_h)
+	%npct(out=t_n, n=nt, denom=&n_t)
+	g_e = strip(put(eg, 8.));
+	h_e = strip(put(eh, 8.));
+	t_e = strip(put(et, 8.));
+	keep label indent g_n h_n t_n g_e h_e t_e pval;
 run;
 
-ods rtf close;
-title;
-footnote;
+%finish(ds=t4_rows);
+
+%titles(num=14.3.1.2, title=Treatment-Emergent Adverse Events by System Organ Class and Preferred Term, pop=Randomized Subjects);
+footnote1 j=l "&txt.n = number of subjects; E = number of events. Percentages are based on N.";
+footnote2 j=l "&txt.TEAE = adverse event that started on or after the first dose, during the treatment period.";
+footnote3 j=l "&txt.Sorted by the total number of subjects. A subject is counted once in each row.";
+footnote4 j=l "&txt.Source: ae_random_excl   Program: 02_tables.sas   Run: &rundt";
+%print_table(ds=t4_rows, file=table4_adverse_event_SOC.rtf, events=1);

@@ -16,7 +16,7 @@ The assignment supplied an Excel workbook with seven SDTM domains (AE, DM, DS, S
    - Overview of adverse events
    - Adverse events by system organ class (SOC) and preferred term (PT)
 
-Layouts were given for the first three tables. The fourth was left open, so I designed it. No protocol or statistical analysis plan was provided.
+The table layouts are my own. They follow the style of a clinical study report, with table numbers based on ICH E3. No protocol or statistical analysis plan was provided.
 
 The data is fictional and does not describe real patients.
 
@@ -24,13 +24,13 @@ The data is fictional and does not describe real patients.
 
 | Table | View | Download |
 |---|---|---|
-| 1. Disposition of subjects | [PDF](output/table1_disposition.pdf) | [RTF](output/table1_disposition.rtf) |
-| 2. Demographics | [PDF](output/table2_demo.pdf) | [RTF](output/table2_demo.rtf) |
-| 3. Overview of adverse events | [PDF](output/table3_adverse_event.pdf) | [RTF](output/table3_adverse_event.rtf) |
-| 4. Adverse events by SOC and PT | [PDF](output/table4_adverse_event_SOC.pdf) | [RTF](output/table4_adverse_event_SOC.rtf) |
+| 14.1.1 Subject disposition | [PDF](output/table1_disposition.pdf) | [RTF](output/table1_disposition.rtf) |
+| 14.1.2 Demographics | [PDF](output/table2_demo.pdf) | [RTF](output/table2_demo.rtf) |
+| 14.3.1.1 Overview of treatment-emergent adverse events | [PDF](output/table3_adverse_event.pdf) | [RTF](output/table3_adverse_event.rtf) |
+| 14.3.1.2 Treatment-emergent adverse events by SOC and PT | [PDF](output/table4_adverse_event_SOC.pdf) | [RTF](output/table4_adverse_event_SOC.rtf) |
 
 - **Subjects:** 33 enrolled and 18 randomized, 6 to DummyG and 12 to DummyH. Of these, 11 completed the study, 5 were ongoing and 2 discontinued.
-- **Adverse events:** 13 of the 18 randomized subjects (72.2%) had 30 treatment-emergent events. None were serious. The one serious event in the study started during follow-up.
+- **Adverse events:** 13 of the 18 randomized subjects (72.2%) had 30 treatment-emergent events. Four events in 3 subjects were related to the study drug. None were serious. The one serious event in the study started during follow-up.
 
 The [analysis notes](docs/analysis_notes.md) discuss the results, explain how treatment-emergent events were defined, and compare the counts with the flag in the source data.
 
