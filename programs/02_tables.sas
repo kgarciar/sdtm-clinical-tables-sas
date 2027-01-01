@@ -2,7 +2,7 @@
 PROJECT NAME:		Table Output
 AUTHOR:				Katherine Garcia-Rosales
 DATE CREATED:		27/08/2026
-DATE LAST UPDATED:	01/01/2027
+DATE LAST UPDATED:	31/12/2026
 PURPOSE:			Generate the summary tables from the datasets
 created in the 01_derive_datasets.sas program. The layouts follow the
 style of a clinical study report.

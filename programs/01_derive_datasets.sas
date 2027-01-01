@@ -2,7 +2,7 @@
 PROJECT NAME:		Data Cleaning and Configuration
 AUTHOR:				Katherine Garcia-Rosales
 DATE CREATED:		27/08/2026
-DATE LAST UPDATED:	01/01/2027
+DATE LAST UPDATED:	31/12/2026
 PURPOSE:			This program imports SDTM source 
 datasets, performs data cleaning, derives analysis 
 variables, and creates analysis-ready datasets that 
@@ -81,8 +81,8 @@ proc sql;
 	left join demo_db as b
 	on a.USUBJID = b.USUBJID;
 quit;
-/*QC:*/
-/*proc sort data=dm_disp; by USUBJID DSSEQ; run;*/
+/*QC: sorted copy for review. The dataset used below is not changed*/
+proc sort data=dm_disp out=dm_disp_qc; by USUBJID DSSEQ; run;
 
 
 /*--------------------------------------------------------- 
@@ -171,10 +171,10 @@ Categories below are based on CDISC terminology
 	format DISCONT_REASON discont.; 
 run;
 /*QC: Checking derived variables*/
-/*proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS*RANDOMIZED_STATUS*DISCONT_REASON/missing list; run;
+proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS*RANDOMIZED_STATUS*DISCONT_REASON/missing list; run;
 proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS*RANDOMIZED_STATUS/missing list; run;
 proc freq data=dispo_demo_enroll; table USUBJID*DSCAT*DSSCAT*PATIENT_ENROLLED_STATUS/missing list; run;
-proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS/missing list; run;*/
+proc freq data=dispo_demo_enroll; table USUBJID*PATIENT_ENROLLED_STATUS/missing list; run;
 
 
 
@@ -275,10 +275,10 @@ proc sql;
 	on a.USUBJID = c.USUBJID;
 quit;
 
-/*QC*/
-/*proc freq data=ae_random_sub; table AESTDTC*AESTDTC_NUM/list missing; run;
+/*QC: character dates against the converted dates*/
+proc freq data=ae_random_sub; table AESTDTC*AESTDTC_NUM/list missing; run;
 proc freq data=ae_random_sub; table RFXSTDTC_NUM/list missing; run;
-proc freq data=ae_random_sub; table RFXSTDTC_NUM*AESTDTC_NUM/list missing; run;*/
+proc freq data=ae_random_sub; table RFXSTDTC_NUM*AESTDTC_NUM/list missing; run;
 
 
 
@@ -340,8 +340,8 @@ EPOCH = TREATMENT, and TX_AE = 3 with EPOCH = FOLLOW-UP, except for one event
 each with a partial start date and a blank EPOCH*/
 proc freq data=db.ae_random_sub_dv; table TX_AE*EPOCH/list missing; run;
 
-/*QC
-proc freq data=db.ae_random_sub_dv; table TX_AE*RFXSTDTC_NUM*AESTDTC_NUM*AESTDY/list missing; run;*/
+/*QC: TX_AE against the dates it is based on*/
+proc freq data=db.ae_random_sub_dv; table TX_AE*RFXSTDTC_NUM*AESTDTC_NUM*AESTDY/list missing; run;
 
  
 
